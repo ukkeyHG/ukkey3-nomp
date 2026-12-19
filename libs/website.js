@@ -1,6 +1,7 @@
 var https = require('https');
 var fs = require('fs');
 var path = require('path');
+var crypto = require('crypto');
 
 var async = require('async');
 var watch = require('node-watch');
@@ -122,7 +123,15 @@ module.exports = function(logger){
             var statData = 'data: ' + JSON.stringify(portalStats.stats) + '\n\n';
             for (var uid in portalApi.liveStatConnections){
                 var res = portalApi.liveStatConnections[uid];
-                res.write(statData);
+                try {
+                    if (!res.finished) {
+                        res.write(statData);
+                    } else {
+                        delete portalApi.liveStatConnections[uid];
+                    }
+                } catch (e) {
+                    delete portalApi.liveStatConnections[uid];
+                }
             }
 
         });
@@ -223,14 +232,51 @@ module.exports = function(logger){
         }
     };
 
+    var isValidMinerAddress = function(address){
+        return typeof address === 'string' && /^[a-zA-Z0-9]{1,128}$/.test(address);
+    };
+
+    var safeCompare = function(a, b){
+        if (typeof a !== 'string' || typeof b !== 'string') {
+            return false;
+        }
+        var hashA = crypto.createHash('sha256').update(a, 'utf8').digest();
+        var hashB = crypto.createHash('sha256').update(b, 'utf8').digest();
+        return crypto.timingSafeEqual(hashA, hashB);
+    };
+
+    var adminFailedAttempts = {};
+    var ADMIN_MAX_FAILS = 5;
+    var ADMIN_LOCK_MS = 15 * 60 * 1000;
+
     var minerpage = function(req, res, next){
         var address = req.params.address || null;
         if (address != null) {
-			address = address.split(".")[0];
+            address = String(address).split(".")[0];
+            if (!isValidMinerAddress(address)) {
+                res.status(400).send('Invalid miner address');
+                return;
+            }
             portalStats.getBalanceByAddress(address, function(){
-                processTemplates();
-		res.header('Content-Type', 'text/html');
-                res.end(indexesProcessed['miner_stats']);
+                if (!pageTemplates['miner_stats'] || !pageTemplates['index']) {
+                    res.status(503).send('Website is initializing');
+                    return;
+                }
+                var localStats = Object.assign({}, portalStats.stats, { address: address });
+                var minerPageHtml = pageTemplates['miner_stats']({
+                    poolsConfigs: poolConfigs,
+                    stats: localStats,
+                    portalConfig: portalConfig
+                });
+                var renderedIndex = pageTemplates.index({
+                    page: minerPageHtml,
+                    selected: 'miner_stats',
+                    stats: localStats,
+                    poolConfigs: poolConfigs,
+                    portalConfig: portalConfig
+                });
+                res.header('Content-Type', 'text/html');
+                res.end(renderedIndex);
             });
         }
         else
@@ -283,7 +329,14 @@ module.exports = function(logger){
 
 
     var app = express();
-
+    app.disable('x-powered-by');
+    app.use(function(req, res, next){
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+        res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+        res.setHeader('X-XSS-Protection', '1; mode=block');
+        next();
+    });
 
     app.use(bodyParser.json());
 
@@ -312,11 +365,29 @@ module.exports = function(logger){
         if (portalConfig.website
             && portalConfig.website.adminCenter
             && portalConfig.website.adminCenter.enabled){
-            if (portalConfig.website.adminCenter.password === req.body.password)
+            var clientIp = req.ip || (req.connection && req.connection.remoteAddress) || 'unknown';
+            var now = Date.now();
+            var record = adminFailedAttempts[clientIp];
+            if (record && record.lockedUntil > now) {
+                res.status(429).json({error: 'Too many failed attempts. Try again later.'});
+                return;
+            }
+            var expectedPassword = portalConfig.website.adminCenter.password;
+            var providedPassword = req.body && typeof req.body.password === 'string' ? req.body.password : '';
+            if (expectedPassword && safeCompare(expectedPassword, providedPassword)) {
+                delete adminFailedAttempts[clientIp];
                 portalApi.handleAdminApiRequest(req, res, next);
-            else
-                res.send(401, JSON.stringify({error: 'Incorrect Password'}));
-
+            } else {
+                if (!record || record.lockedUntil <= now) {
+                    record = { count: 0, lockedUntil: 0 };
+                }
+                record.count += 1;
+                if (record.count >= ADMIN_MAX_FAILS) {
+                    record.lockedUntil = now + ADMIN_LOCK_MS;
+                }
+                adminFailedAttempts[clientIp] = record;
+                res.status(401).json({error: 'Incorrect Password'});
+            }
         }
         else
             next();
@@ -328,7 +399,7 @@ module.exports = function(logger){
 
     app.use(function(err, req, res, next){
         console.error(err.stack);
-        res.send(500, 'Something broke!');
+        res.status(500).send('Something broke!');
     });
 
     try {        

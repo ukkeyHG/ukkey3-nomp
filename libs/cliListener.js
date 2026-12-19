@@ -14,26 +14,34 @@ var listener = module.exports = function listener(port){
         net.createServer(function(c) {
 
             var data = '';
-            try {
-                c.on('data', function (d) {
-                    data += d;
-                    if (data.slice(-1) === '\n') {
-                        var message = JSON.parse(data);
-                        _this.emit('command', message.command, message.params, message.options, function(message){
-                            c.end(message);
+            c.on('data', function (d) {
+                data += d;
+                if (data.length > 1048576) {
+                    emitLog('CLI listener rejected oversized message');
+                    c.destroy();
+                    return;
+                }
+                if (data.slice(-1) === '\n') {
+                    var raw = data;
+                    data = '';
+                    try {
+                        var message = JSON.parse(raw);
+                        _this.emit('command', message.command, message.params, message.options, function(replyMsg){
+                            c.end(replyMsg);
                         });
                     }
-                });
-                c.on('end', function () {
+                    catch(e){
+                        emitLog('CLI listener failed to parse message ' + raw);
+                        c.end('Invalid JSON command\n');
+                    }
+                }
+            });
+            c.on('end', function () {
 
-                });
-                c.on('error', function () {
-                    
-                });
-            }
-            catch(e){
-                emitLog('CLI listener failed to parse message ' + data);
-            }
+            });
+            c.on('error', function () {
+                
+            });
 
         }).listen(port, '127.0.0.1', function() {
             emitLog('CLI listening on port ' + port)

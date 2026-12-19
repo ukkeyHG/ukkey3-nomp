@@ -48,7 +48,11 @@ module.exports = function(logger, portalConfig, poolConfigs){
 					//res.end(portalStats.getWorkerStats(address));
 					if (address != null && address.length > 0) {
 						// make sure it is just the miners address
-						address = address.split(".")[0];
+						address = decodeURIComponent(address).split(".")[0];
+						if (!/^[a-zA-Z0-9]{1,128}$/.test(address)) {
+							res.end(JSON.stringify({result: "error"}));
+							return;
+						}
 						// get miners balance along with worker balances
 						portalStats.getBalanceByAddress(address, function(balances) {
 							// get current round share total
@@ -59,7 +63,7 @@ module.exports = function(logger, portalConfig, poolConfigs){
 								for (var h in portalStats.statHistory) {
 									for(var pool in portalStats.statHistory[h].pools) {
 										for(var w in portalStats.statHistory[h].pools[pool].workers){
-											if (w.startsWith(address)) {
+											if (w === address || w.startsWith(address + '.')) {
 												if (history[w] == null) {
 													history[w] = [];
 												}
@@ -74,7 +78,7 @@ module.exports = function(logger, portalConfig, poolConfigs){
 								}
 								for(var pool in portalStats.stats.pools) {
 								  for(var w in portalStats.stats.pools[pool].workers){
-									  if (w.startsWith(address)) {
+									  if (w === address || w.startsWith(address + '.')) {
 										workers[w] = portalStats.stats.pools[pool].workers[w];
 										for (var b in balances.balances) {
 											if (w == balances.balances[b].worker) {
@@ -103,6 +107,10 @@ module.exports = function(logger, portalConfig, poolConfigs){
 				}
                 return;
             case 'live_stats':
+                if (Object.keys(_this.liveStatConnections).length >= 500) {
+                    res.status(503).end('Too many live stat connections');
+                    return;
+                }
                 res.writeHead(200, {
                     'Content-Type': 'text/event-stream',
                     'Cache-Control': 'no-cache',
@@ -121,10 +129,38 @@ module.exports = function(logger, portalConfig, poolConfigs){
         }
     };
 
+    var sanitizePoolConfigs = function(configs){
+        var sanitized = {};
+        Object.keys(configs || {}).forEach(function(coin){
+            var copy = JSON.parse(JSON.stringify(configs[coin]));
+            if (Array.isArray(copy.daemons)) {
+                copy.daemons = copy.daemons.map(function(d){
+                    if (d && typeof d === 'object') {
+                        d.user = d.user ? '[REDACTED]' : '';
+                        d.password = d.password ? '[REDACTED]' : '';
+                    }
+                    return d;
+                });
+            }
+            if (copy.paymentProcessing && copy.paymentProcessing.daemon) {
+                copy.paymentProcessing.daemon.user = copy.paymentProcessing.daemon.user ? '[REDACTED]' : '';
+                copy.paymentProcessing.daemon.password = copy.paymentProcessing.daemon.password ? '[REDACTED]' : '';
+            }
+            if (copy.redis && copy.redis.password) {
+                copy.redis.password = '[REDACTED]';
+            }
+            if (copy.mposMode && copy.mposMode.password) {
+                copy.mposMode.password = '[REDACTED]';
+            }
+            sanitized[coin] = copy;
+        });
+        return sanitized;
+    };
+
     this.handleAdminApiRequest = function(req, res, next){
         switch(req.params.method){
             case 'pools': {
-                res.end(JSON.stringify({result: poolConfigs}));
+                res.end(JSON.stringify({result: sanitizePoolConfigs(poolConfigs)}));
                 return;
             }
             default:
