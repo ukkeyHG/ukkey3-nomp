@@ -1,91 +1,58 @@
-<style>
-    #bottomNotes {
-        display: block;
-        padding-left: 18px;
-        padding-right: 18px;
-        padding-bottom: 18px;
-    }
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Payments</h1>
+        <p class="page-subtitle">Recent automatic payout transactions processed by the pool.</p>
+    </div>
+</div>
 
-    #topPool {
-        padding-top: 18px;
-        padding-left: 18px;
-        padding-right: 18px;
-    }
+{{ function capitalizeFirstLetter(t){ return t ? t.charAt(0).toUpperCase() + t.slice(1) : ''; } }}
+{{ function readableDate(a){ return new Date(parseInt(a, 10)).toLocaleString(); } }}
 
-        #topPool > div > div > svg {
-            display: block;
-            height: 280px;
-        }
+{{ for (var pool in it.stats.pools) { var pObj = it.stats.pools[pool]; var pList = pObj.payments || []; }}
+<div class="cyber-card mb-20">
+    <div class="card-header">
+        <div class="card-title">
+            <i class="fa fa-exchange"></i>
+            <span>{{=capitalizeFirstLetter(pObj.name)}} Payouts</span>
+            <span class="badge gold">{{=pObj.symbol}}</span>
+        </div>
+        <span class="badge port">{{=pList.length}} Recent</span>
+    </div>
 
-    .poolWrapper {
-        border: solid 1px #c7c7c7;
-        border-radius: 5px;
-        padding: 5px;
-        margin-bottom: 18px;
-    }
-
-    .poolLabel {
-        font-size: 1.2em;
-        text-align: center;
-        padding: 4px;
-    }
-
-    .poolMinerTable {
-    }
-
-    table {
-        width: 100%;
-    }
-</style>
-<script type="text/javascript">
-    $(function () {
-        $(document).tooltip({
-            content: function () {
-                return $(this).prop('title');
-            },
-            show: null,
-            close: function (event, ui) {
-                ui.tooltip.hover(
-
-                    function () {
-                        $(this).stop(true).fadeTo(400, 1);
-                    },
-
-                    function () {
-                        $(this).fadeOut("400", function () {
-                            $(this).remove();
-                        })
-                    });
-            }
-        });
-    });
-</script>
-{{ function readableDate(a){ return new Date(parseInt(a)).toString(); } }}
-{{ for(var pool in it.stats.pools) { }}
-<table>
-    <thead>
-        <tr>
-            <th>Blocks</th>
-            <th>Time</th>
-            <th>Miners</th>
-            <th>Shares</th>
-            <th>Amount</th>
-        </tr>
-    </thead>
-    {{ for(var p in it.stats.pools[pool].payments) { }}
-    <tr>
-        <td>
-            {{ if (it.poolsConfigs[pool].coin.explorer && it.poolsConfigs[pool].coin.explorer.txURL) { }}
-            <a href="{{=it.poolsConfigs[pool].coin.explorer.txURL + it.stats.pools[pool].payments[p].txid}}" title="View transaction" target="_blank">{{=it.stats.pools[pool].payments[p].blocks}}</a>
-            {{ } else { }}
-            {{=it.stats.pools[pool].payments[p].blocks}}
-            {{ } }}
-        </td>
-        <td>{{=readableDate(it.stats.pools[pool].payments[p].time)}}</td>
-        <td>{{=it.stats.pools[pool].payments[p].miners}}</td>
-        <td>{{=Math.round(it.stats.pools[pool].payments[p].shares)}}</td>
-        <td>{{=it.stats.pools[pool].payments[p].paid}} {{=it.stats.pools[pool].symbol}}</td>
-    </tr>
-    {{ } }}
-</table>
+    <div class="table-wrap">
+        <table class="cyber-table">
+            <thead>
+                <tr>
+                    <th>Blocks</th>
+                    <th>Time</th>
+                    <th>Miners</th>
+                    <th>Shares</th>
+                    <th>Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{ for (var p in pList) { var pay = pList[p]; }}
+                <tr>
+                    <td class="mono">
+                        {{ if (it.poolsConfigs[pool] && it.poolsConfigs[pool].coin.explorer && it.poolsConfigs[pool].coin.explorer.txURL) { }}
+                        <a href="{{=it.poolsConfigs[pool].coin.explorer.txURL + pay.txid}}" title="View transaction" target="_blank" rel="noopener noreferrer">{{=pay.blocks}}</a>
+                        {{ } else { }}
+                        {{=pay.blocks}}
+                        {{ } }}
+                    </td>
+                    <td class="text-muted">{{=readableDate(pay.time)}}</td>
+                    <td class="mono">{{=pay.miners}}</td>
+                    <td class="mono">{{=Math.round(pay.shares)}}</td>
+                    <td class="mono" style="color:var(--accent-emerald); font-weight:600;">{{=pay.paid}} {{=pObj.symbol}}</td>
+                </tr>
+                {{ } }}
+                {{? pList.length === 0 }}
+                <tr>
+                    <td colspan="5" class="empty-state">No payouts recorded yet.</td>
+                </tr>
+                {{?}}
+            </tbody>
+        </table>
+    </div>
+</div>
 {{ } }}

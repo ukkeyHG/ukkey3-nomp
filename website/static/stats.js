@@ -123,6 +123,7 @@ function displayCharts(){
     nv.addGraph(function() {
         poolHashrateChart = nv.models.lineChart()
             .margin({left: 80, right: 30})
+            .color(['#4a9ebb', '#c89b4f', '#897bc4', '#4a9e7d', '#c26c7c'])
             .x(function(d){ return d[0] })
             .y(function(d){ return d[1] })
             .useInteractiveGuideline(true);
@@ -141,6 +142,7 @@ function displayCharts(){
     nv.addGraph(function() {
         poolPendingChart = nv.models.lineChart()
             .margin({left: 80, right: 30})
+            .color(['#c89b4f', '#4a9ebb', '#897bc4', '#4a9e7d', '#c26c7c'])
             .x(function(d){ return d[0] })
             .y(function(d){ return d[1] })
             .useInteractiveGuideline(true);

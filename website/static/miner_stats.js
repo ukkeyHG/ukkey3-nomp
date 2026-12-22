@@ -146,6 +146,7 @@ function displayCharts() {
     nv.addGraph(function() {
         workerHashrateChart = nv.models.lineChart()
             .margin({left: 80, right: 30})
+            .color(['#4a9ebb', '#c89b4f', '#897bc4', '#4a9e7d', '#c26c7c'])
             .x(function(d){ return d[0] })
             .y(function(d){ return d[1] })
             .useInteractiveGuideline(true);
@@ -196,7 +197,7 @@ function updateWorkerStats() {
 }
 function addWorkerToDisplay(name, htmlSafeName, workerObj) {
 	var htmlToAdd = "";
-	htmlToAdd = '<div class="boxStats" id="boxStatsLeft" style="float:left; margin: 9px; min-width: 260px;"><div class="boxStatsList">';
+	htmlToAdd = '<div class="boxStats"><div class="boxStatsList">';
 	htmlToAdd+='<div class="boxLowerHeader">'+name.replace(/[^\w\s]/gi, '')+'</div><div>';
 	htmlToAdd+='<div><i class="fa fa-tachometer"></i> <span id="statsHashrate'+htmlSafeName+'">'+getReadableHashRateString(workerObj.hashrate)+'</span> (Now)</div>';
 	htmlToAdd+='<div><i class="fa fa-tachometer"></i> <span id="statsHashrateAvg'+htmlSafeName+'">'+getReadableHashRateString(calculateAverageHashrate(name))+'</span> (Avg)</div>';

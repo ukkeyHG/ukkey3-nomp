@@ -1,414 +1,330 @@
-<style>
-    #topCharts {
-        padding: 18px;
-    }
-
-        #topCharts > div > div > svg {
-            display: block;
-            height: 280px;
-        }
-
-    .chartWrapper {
-        border: solid 1px #c7c7c7;
-        border-radius: 5px;
-        padding: 5px;
-        margin-bottom: 18px;
-    }
-
-    .chartLabel {
-        font-size: 1.2em;
-        text-align: center;
-        padding: 4px;
-    }
-
-    .chartHolder {
-    }
-
-    #boxesLower {
-        margin: 0 9px;
-    }
-
-        #boxesLower > div {
-            display: flex;
-        }
-
-            #boxesLower > div > div {
-                flex: 1 1 auto;
-                margin: 0 9px 18px 9px;
-                padding: 10px;
-                display: flex;
-                flex-direction: column;
-            }
-
-    .boxLowerHeader {
-        font-size: 1.3em;
-        margin: 0 0 5px 10px;
-    }
-
-    #boxStatsLeft {
-        color: black;
-        background-color: #cccccc;
-    }
-
-    #boxStatsRight {
-        color: black;
-        background-color: #cccccc;
-    }
-
-    .boxStats {
-        color: white;
-    }
-
-    .boxStatsList {
-        display: flex;
-        flex-flow: row wrap;
-        justify-content: space-around;
-        opacity: 0.77;
-        margin-bottom: 5px;
-        flex: 1 1 auto;
-        align-content: center;
-    }
-
-        .boxStatsList i.fa {
-            height: 15px;
-            width: 33px;
-            text-align: center;
-        }
-
-        .boxStatsList > div {
-            padding: 5px 20px;
-        }
-
-            .boxStatsList > div > div {
-                padding: 3px;
-            }
-
-    div.tooltip {
-        position: absolute;
-        text-align: center;
-        width: 60px;
-        height: 28px;
-        padding: 2px;
-        font: 12px sans-serif;
-        background: lightsteelblue;
-        border: 0px;
-        border-radius: 8px;
-        pointer-events: none;
-    }
-
-    #tooltip.hidden {
-        opacity: 0;
-    }
-</style>
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Pool Graph Stats</h1>
+        <p class="page-subtitle">Real-time hashrate history, pending blocks, network status, and block finder distribution.</p>
+    </div>
+</div>
 
 <div id="topCharts">
     <div class="chartWrapper">
-        <div class="chartLabel">Pool Historical Hashrate</div>
-        <div class="chartHolder"><svg id="poolHashrate" /></div>
+        <div class="chartLabel">
+            <span><i class="fa fa-area-chart" style="color:var(--accent-cyan); margin-right:8px;"></i>Pool Historical Hashrate</span>
+        </div>
+        <div class="chartHolder"><svg id="poolHashrate"></svg></div>
     </div>
-</div>
-<div id="topCharts">
     <div class="chartWrapper">
-        <div class="chartLabel">Pool Pending Blocks</div>
-        <div class="chartHolder"><svg id="poolPending" /></div>
+        <div class="chartLabel">
+            <span><i class="fa fa-cubes" style="color:var(--accent-gold); margin-right:8px;"></i>Pool Pending Blocks</span>
+        </div>
+        <div class="chartHolder"><svg id="poolPending"></svg></div>
     </div>
 </div>
-{{ function capitalizeFirstLetter(t){return t.charAt(0).toUpperCase()+t.slice(1)} }}
-{{ function readableDate(a){ return new Date(parseInt(a)).toString(); } }}
-<div class="pure-g-r" id="boxesLower">
-    {{ for(var pool in it.stats.pools) { }}
-    <div class="pure-u-1-2">
-        <div class="boxStats" id="boxStatsLeft">
-            <div class="boxLowerHeader">{{=capitalizeFirstLetter(it.stats.pools[pool].name)}} Pool Stats</div>
-            <div class="boxStatsList">
-                <div>
-                    <div><i class="fa fa-users"></i><span id="statsMiners{{=pool}}">{{=it.stats.pools[pool].minerCount}}</span> Miners</div>
-                    <div><i class="fa fa-rocket"></i><span id="statsWorkers{{=pool}}">{{=it.stats.pools[pool].workerCount}}</span> Workers</div>
-                    <div><i class="fa fa-tachometer"></i><span id="statsHashrate{{=pool}}">{{=it.stats.pools[pool].hashrateString}}</span> (Now)</div>
-                    <div><i class="fa fa-tachometer"></i><span id="statsHashrateAvg{{=pool}}">...</span> (Avg)</div>
-                    <div>
-                        <i class="fa fa-gavel"></i>Luck: <span id="statsLuckDays{{=pool}}">
-    {{
-                                function getReadableLuckTime(lucktime){
-                                        var luck = lucktime;
-     var timeUnits = [' Days', ' Hours', ' Minutes', ' Seconds' ];
-     if (luck < 1) {
-         luck = luck * 24;
-         if (luck < 1) {
-             luck = luck * 60;
-             if (luck < 1) {
-                 luck = luck * 60;
-                     return luck.toFixed(2) + timeUnits[3];
-             } else {
-                     return luck.toFixed(2) + timeUnits[2];
-             }
-         } else {
-             return luck.toFixed(2) + timeUnits[1];
-         }
-     }
-     return luck + timeUnits[0];
-}
-                                _luckTime =getReadableLuckTime(it.stats.pools[pool].luckDays);
-    }}
-    {{=_luckTime}}
-</span>
 
-                    </div>
-                    <div>
-                        <i class="fa fa-bar-chart"></i>&nbsp;Share:&nbsp;<span id="statsHashPercent{{=pool}}">
-                            {{
-    var percent=0.0;
-    if(it.stats.pools[pool].hashrate == 0 ) {
-        percent=0.0;
-    } else {
-        percent=it.stats.pools[pool].hashrate / it.stats.pools[pool].poolStats.networkSols * 100;
+{{ function capitalizeFirstLetter(t){ return t ? t.charAt(0).toUpperCase() + t.slice(1) : ''; } }}
+{{ function readableDate(a){ return new Date(parseInt(a, 10)).toLocaleString(); } }}
+{{ function getReadableLuckTime(lucktime){
+    var luck = parseFloat(lucktime);
+    if (!isFinite(luck) || luck <= 0) return '-';
+    var timeUnits = [' Days', ' Hours', ' Minutes', ' Seconds'];
+    if (luck < 1) {
+        luck = luck * 24;
+        if (luck < 1) {
+            luck = luck * 60;
+            if (luck < 1) {
+                luck = luck * 60;
+                return luck.toFixed(2) + timeUnits[3];
+            }
+            return luck.toFixed(2) + timeUnits[2];
+        }
+        return luck.toFixed(2) + timeUnits[1];
     }
-                            }}
-                            {{=percent.toFixed(5)}}
-                        </span> %
-                    </div>
-                </div>
+    return luck.toFixed(2) + timeUnits[0];
+} }}
+
+{{ for (var pool in it.stats.pools) {
+    var pObj = it.stats.pools[pool];
+    var netSols = parseFloat(pObj.poolStats.networkSols);
+    var sharePercent = (pObj.hashrate > 0 && netSols > 0) ? (pObj.hashrate / netSols * 100) : 0;
+    var blockscomb = [];
+}}
+
+<div class="card-grid-2 mt-20">
+    <div class="cyber-card">
+        <div class="card-header">
+            <div class="card-title"><i class="fa fa-tachometer"></i>{{=capitalizeFirstLetter(pObj.name)}} Pool Stats</div>
+            <span class="badge algo">{{=pObj.algorithm}}</span>
+        </div>
+        <div class="stat-grid">
+            <div class="stat-tile">
+                <div class="stat-label"><i class="fa fa-users"></i>Miners</div>
+                <div class="stat-value cyan" id="statsMiners{{=pool}}">{{=pObj.minerCount}}</div>
+            </div>
+            <div class="stat-tile">
+                <div class="stat-label"><i class="fa fa-rocket"></i>Workers</div>
+                <div class="stat-value cyan" id="statsWorkers{{=pool}}">{{=pObj.workerCount}}</div>
+            </div>
+            <div class="stat-tile">
+                <div class="stat-label"><i class="fa fa-tachometer"></i>Now</div>
+                <div class="stat-value gold" id="statsHashrate{{=pool}}">{{=pObj.hashrateString}}</div>
+            </div>
+            <div class="stat-tile">
+                <div class="stat-label"><i class="fa fa-line-chart"></i>Avg</div>
+                <div class="stat-value" id="statsHashrateAvg{{=pool}}">...</div>
+            </div>
+            <div class="stat-tile">
+                <div class="stat-label"><i class="fa fa-gavel"></i>Luck</div>
+                <div class="stat-value" id="statsLuckDays{{=pool}}">{{=getReadableLuckTime(pObj.luckDays)}}</div>
+            </div>
+            <div class="stat-tile">
+                <div class="stat-label"><i class="fa fa-pie-chart"></i>Net Share</div>
+                <div class="stat-value emerald"><span id="statsHashPercent{{=pool}}">{{=sharePercent.toFixed(5)}}</span> %</div>
             </div>
         </div>
     </div>
-    <div class="pure-u-1-2">
-        <div class="boxStats" id="boxStatsRight">
-            <div class="boxLowerHeader">{{=capitalizeFirstLetter(it.stats.pools[pool].name)}} Network Stats</div>
-            <div class="boxStatsList">
+
+    <div class="cyber-card">
+        <div class="card-header">
+            <div class="card-title"><i class="fa fa-globe"></i>{{=capitalizeFirstLetter(pObj.name)}} Network Stats</div>
+            <span class="badge gold">{{=pObj.symbol}}</span>
+        </div>
+        <div class="stat-grid">
+            <div class="stat-tile">
+                <div class="stat-label"><i class="fa fa-bars"></i>Block Height</div>
+                <div class="stat-value cyan" id="statsNetworkBlocks{{=pool}}">{{=pObj.poolStats.networkBlocks}}</div>
+            </div>
+            <div class="stat-tile">
+                <div class="stat-label"><i class="fa fa-tachometer"></i>Net Hash/s</div>
+                <div class="stat-value gold" id="statsNetworkSols{{=pool}}">{{=pObj.poolStats.networkSolsString}}</div>
+            </div>
+            <div class="stat-tile">
+                <div class="stat-label"><i class="fa fa-unlock-alt"></i>Difficulty</div>
+                <div class="stat-value" id="statsNetworkDiff{{=pool}}" style="font-size:0.9rem;">{{=pObj.poolStats.networkDiff}}</div>
+            </div>
+            <div class="stat-tile">
+                <div class="stat-label"><i class="fa fa-users"></i>Peers</div>
+                <div class="stat-value emerald" id="statsNetworkConnections{{=pool}}">{{=pObj.poolStats.networkConnections}}</div>
+            </div>
+            <div class="stat-tile" style="grid-column: 1 / -1;">
+                <div class="stat-label"><i class="fa fa-code-fork"></i>Daemon</div>
+                <div class="stat-value" id="statsNetworkVersion{{=pool}}" style="font-size:0.9rem;">{{=pObj.poolStats.networkVersion}}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="cyber-card mt-20">
+    <div class="card-header">
+        <div class="card-title"><i class="fa fa-cube"></i>{{=capitalizeFirstLetter(pObj.name)}} Blocks Found</div>
+        <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center; font-size:0.86rem; color:var(--text-secondary);">
+            <span><i class="fa fa-bars" style="color:var(--accent-cyan);"></i> <strong class="mono" style="color:var(--text-primary);" id="statsValidBlocks{{=pool}}">{{=pObj.poolStats.validBlocks}}</strong> Blocks</span>
+            <span><i class="fa fa-money" style="color:var(--accent-emerald);"></i> Paid: <strong class="mono" style="color:var(--accent-emerald);" id="statsTotalPaid{{=pool}}">{{=(parseFloat(pObj.poolStats.totalPaid) || 0).toFixed(8)}}</strong> {{=pObj.symbol}}</span>
+        </div>
+    </div>
+
+    <div class="block-list">
+        {{ for (var b in pObj.pending.blocks) {
+            var block = pObj.pending.blocks[b].split(':');
+            blockscomb.push(block);
+        }}
+        <div class="block-item">
+            <div class="block-item-main">
                 <div>
-                    <div><i class="fa fa-bars" aria-hidden="true"></i><small>Block Height:</small> <span id="statsNetworkBlocks{{=pool}}">{{=it.stats.pools[pool].poolStats.networkBlocks}}</span></div>
-                    <div><i class="fa fa-tachometer"></i><small>Network Hash/s:</small> <span id="statsNetworkSols{{=pool}}">{{=it.stats.pools[pool].poolStats.networkSolsString}}</span></div>
-                    <div><i class="fa fa-unlock-alt" aria-hidden="true"></i><small>Difficulty:</small> <span id="statsNetworkDiff{{=pool}}">{{=it.stats.pools[pool].poolStats.networkDiff}}</span></div>
-                    <div><i class="fa fa-users"></i><small>Node Connections:</small> <span id="statsNetworkConnections{{=pool}}">{{=it.stats.pools[pool].poolStats.networkConnections}}</span></div>
-                    <div><i class="fa fa-code-fork"></i><small>Daemon:</small> <span id="statsNetworkVersion{{=pool}}">{{=it.stats.pools[pool].poolStats.networkVersion}}</span></div>
+                    <span class="mono" style="font-weight:600; color:var(--text-primary);">Block
+                    {{ if (it.poolsConfigs[pool] && it.poolsConfigs[pool].coin.explorer && it.poolsConfigs[pool].coin.explorer.blockURL) { }}
+                        <a href="{{=it.poolsConfigs[pool].coin.explorer.blockURL + block[0]}}" target="_blank" rel="noopener noreferrer">#{{=block[2]}}</a>
+                    {{ } else { }}
+                        #{{=block[2]}}
+                    {{ } }}
+                    </span>
+                    {{? block[4] != null }}
+                    <span class="block-item-meta" style="margin-left:10px;">{{=readableDate(block[4])}}</span>
+                    {{?}}
                 </div>
+                <div class="block-item-meta">
+                    <i class="fa fa-gavel"></i> Mined by: <a class="mono" href="/workers/{{!encodeURIComponent(block[3].split('.')[0])}}">{{!block[3]}}</a>
+                </div>
+            </div>
+            <div>
+                {{ if (pObj.pending.confirms && pObj.pending.confirms[block[0]]) { }}
+                <span class="badge pending">{{=pObj.pending.confirms[block[0]]}} / 100</span>
+                {{ } else { }}
+                <span class="badge pending">PENDING</span>
+                {{ } }}
             </div>
         </div>
-    </div>
-    {{ } }}
-</div>
-{{ for(var pool in it.stats.pools) { }}
-{{ var blockscomb = new Array; }}
-<div class="pure-g-r" id="boxesLower">
-    <div class="pure-u-1-1">
-        <div class="boxStats" id="boxStatsRight">
-            <div class="boxLowerHeader">
-                {{=capitalizeFirstLetter(it.stats.pools[pool].name)}} Blocks Found &nbsp;&nbsp;
-                <span style="float:right;">
-                    <small>
-                        <i class="fa fa-bars"></i> <span id="statsValidBlocks{{=pool}}">{{=it.stats.pools[pool].poolStats.validBlocks}}</span> Blocks &nbsp;&nbsp;
-                        <i class="fa fa-money"></i> Paid: <span id="statsTotalPaid{{=pool}}">{{=(parseFloat(it.stats.pools[pool].poolStats.totalPaid)).toFixed(8)}}</span> {{=it.stats.pools[pool].symbol}}
-                    </small>&nbsp;&nbsp;
-                </span>
+        {{ } }}
+
+        {{ var ci = 0; for (var b in pObj.confirmed.blocks) {
+            if (ci >= 8) break;
+            ci++;
+            var cblock = pObj.confirmed.blocks[b].split(':');
+            blockscomb.push(cblock);
+        }}
+        <div class="block-item">
+            <div class="block-item-main">
+                <div>
+                    <span class="mono" style="font-weight:600; color:var(--text-primary);">Block
+                    {{ if (it.poolsConfigs[pool] && it.poolsConfigs[pool].coin.explorer && it.poolsConfigs[pool].coin.explorer.blockURL) { }}
+                        <a href="{{=it.poolsConfigs[pool].coin.explorer.blockURL + cblock[0]}}" target="_blank" rel="noopener noreferrer">#{{=cblock[2]}}</a>
+                    {{ } else { }}
+                        #{{=cblock[2]}}
+                    {{ } }}
+                    </span>
+                    {{? cblock[4] != null }}
+                    <span class="block-item-meta" style="margin-left:10px;">{{=readableDate(cblock[4])}}</span>
+                    {{?}}
+                </div>
+                <div class="block-item-meta">
+                    <i class="fa fa-gavel"></i> Mined by: <a class="mono" href="/workers/{{!encodeURIComponent(cblock[3].split('.')[0])}}">{{!cblock[3]}}</a>
+                </div>
             </div>
-            <div class="boxStatsList" style="margin-top: 9px;">
-                <!--<div id="{{=it.stats.pools[pool].name}}NewBlocks"></div>-->
-                {{ for(var b in it.stats.pools[pool].pending.blocks) { }}
-                {{ var block = it.stats.pools[pool].pending.blocks[b].split(":"); }}
-                <div style="margin-bottom: 9px; background-color: #eeeeee; min-width:600px;">
-                    <i class="fa fa-bars"></i>
-                    <small>Block:</small>
-                    {{ if (it.poolsConfigs[pool].coin.explorer && it.poolsConfigs[pool].coin.explorer.blockURL) { }}
-                    <a href="{{=it.poolsConfigs[pool].coin.explorer.blockURL + block[0]}}" target="_blank">{{=block[2]}}</a>
-                    {{ } else { }}
-                    {{=block[2]}}
-                    {{ } }}
-                    {{if (block[4] != null) { }}
-                    <span style="padding-left: 18px;"><small>{{=readableDate(block[4])}}</small></span>
-                    {{ } }}
-                    {{if (it.stats.pools[pool].pending.confirms) { }}
-                    {{if (it.stats.pools[pool].pending.confirms[block[0]]) { }}
-                    <span style="float:right; color: red;"><small>{{=it.stats.pools[pool].pending.confirms[block[0]]}} of 100</small></span>
-                    {{ } else { }}
-                    <span style="float:right; color: red;"><small>*PENDING*</small></span>
-                    {{ } }}
-                    {{ } else { }}
-                    <span style="float:right; color: red;"><small>*PENDING*</small></span>
-                    {{ } }}
-                    <div><i class="fa fa-gavel"></i><small>Mined By:</small> <a href="/workers/{{=block[3].split('.')[0]}}">{{=block[3]}}</a></div>
-                </div>
-                {{ blockscomb.push(block);}}
-                {{ } }}
-                {{ var i=0; for(var b in it.stats.pools[pool].confirmed.blocks) { }}
-                {{ if (i < 8) { i++; }}
-                {{ var block = it.stats.pools[pool].confirmed.blocks[b].split(":"); }}
-                <div style="margin-bottom: 9px; background-color: #eeeeee; min-width:600px;">
-                    <i class="fa fa-bars"></i>
-                    <small>Block:</small>
-                    {{ if (it.poolsConfigs[pool].coin.explorer && it.poolsConfigs[pool].coin.explorer.blockURL) { }}
-                    <a href="{{=it.poolsConfigs[pool].coin.explorer.blockURL + block[0]}}" target="_blank">{{=block[2]}}</a>
-                    {{ } else { }}
-                    {{=block[2]}}
-                    {{ } }}
-                    {{if (block[4] != null) { }}
-                    <span style="padding-left: 18px;"><small>{{=readableDate(block[4])}}</small></span>
-                    {{ } }}
-                    <span style="float:right; padding-left: 18px; color: green;"><small>*PAID*</small></span>
-                    <div><i class="fa fa-gavel"></i><small>Mined By:</small> <a href="/workers/{{=block[3].split('.')[0]}}">{{=block[3]}}</a></div>
-                </div>
-                {{blockscomb.push(block);}}
-                {{ } }}
-                {{ } }}
-                <!--{{=JSON.stringify(blockscomb)}}-->
-                <script>
-                    var blockscomb = ({{=JSON.stringify(blockscomb)}})
-                </script>
+            <div>
+                <span class="badge paid">PAID</span>
             </div>
         </div>
+        {{ } }}
+
+        {{? blockscomb.length === 0 }}
+        <div class="empty-state">
+            <i class="fa fa-cube"></i>
+            No blocks found yet for {{=capitalizeFirstLetter(pObj.name)}}.
+        </div>
+        {{?}}
     </div>
 </div>
 
-<center>
-    <div id="bottomCharts{{=pool}}" style="text-align:center;" align="center">
-        <div class="chartWrapper" style="text-align:center;">
-            <div class="chartLabel">Finders of the last {{=blockscomb.length}} blocks</div>
-            <div class="hidden" id="tooltip{{=pool}}"><p><span id="value{{=pool}}"></span> blocks found by <span id="finderr{{=pool}}"></span></p></div>
-            <div class="chartHolder" id="pie{{=pool}}"><svg id="blocksPie{{=pool}}" style="display: block; margin: auto; text-align:center;" /></div>
-        </div>
+{{? blockscomb.length > 0 }}
+<div class="chartWrapper mt-16" id="bottomCharts{{=pool}}">
+    <div class="chartLabel">
+        <span><i class="fa fa-pie-chart" style="color:var(--accent-cyan); margin-right:8px;"></i>Finders of the last {{=blockscomb.length}} blocks ({{=capitalizeFirstLetter(pObj.name)}})</span>
     </div>
-</center>
-
+    <div class="pie-tooltip hidden" id="tooltip{{=pool}}">
+        <span id="value{{=pool}}"></span> blocks found by <span id="finderr{{=pool}}"></span>
+    </div>
+    <div class="chartHolder" id="pie{{=pool}}" style="overflow-x:auto;">
+        <svg id="blocksPie{{=pool}}" style="display:block; margin:0 auto; max-width:100%; height:320px;"></svg>
+    </div>
+</div>
 <script>
-
-var groupedByFinder = {};
-var data = [];
-
-for (var i=0; i < blockscomb.length; i++) {
-    finder=blockscomb[i][3]; // if other doesn 't already have a property for the current letter
-    // create it and assign it to a new empty array
-    if (!(finder in groupedByFinder))
-        groupedByFinder[finder] = [];
-
-    groupedByFinder[finder].push(blockscomb[i]);
-}
-
-Object.keys(groupedByFinder).forEach(function(i) {
-    var obj = {};
-    obj.label = i
-    obj.value = groupedByFinder[i].length
-    data.push(obj)
-});
-
-console.log(JSON.stringify(data))
-
-var w = 400;
-var h = 400;
-var r = h/2;
-var legendRectSize = 18;
-var legendSpacing = 5;
-
-var color = d3.scale.category20c();
-var div = d3.select("#pie{{=pool}}").append("div")
-    .attr("class", "tooltip")
-    .style("opacity", 0);
-
-var vis = d3.select('#blocksPie{{=pool}}')
-    .data([data])
-    .attr("width", 1000)
-    .attr("height", h)
-    .attr("style", "display: block; margin: auto;")
-    .attr("preserveAspectRatio", "xMidYMin")
-    .append("svg:g")
-    .attr("transform", "translate(" + r + "," + r + ")");
-
-
-var pie = d3.layout.pie().value(function(d){return d.value;});
-
-// declare an arc generator function
-var arc = d3.svg.arc().outerRadius(r);
-
-// select paths, use arc generator to draw
-var arcs = vis.selectAll("g.slice{{=pool}}")
-    .data(pie)
-    .enter()
-    .append("svg:g")
-        .attr("class", "slice{{=pool}}")
-        .attr("id", "slice")
-        .on("mouseover", function(d){
-            d3.select("#tooltip{{=pool}}")
-                .style("left", d3.event.pageX + "px")
-                .style("top", d3.event.pageY + "px")
-                .style("opacity", 1)
-                .select("#value{{=pool}}")
-                    .text(d.data.value);
-            d3.select("#tooltip{{=pool}}")
-                .select("#finderr{{=pool}}")
-                    .text(d.data.label);
+    (function() {
+        var blockscomb = {{=JSON.stringify(blockscomb)}};
+        var groupedByFinder = {};
+        var data = [];
+        for (var i = 0; i < blockscomb.length; i++) {
+            var finder = blockscomb[i][3];
+            if (!(finder in groupedByFinder)) groupedByFinder[finder] = [];
+            groupedByFinder[finder].push(blockscomb[i]);
+        }
+        Object.keys(groupedByFinder).forEach(function(k) {
+            data.push({ label: k, value: groupedByFinder[k].length });
         });
+        if (data.length === 0) return;
 
-arcs.append("svg:path")
-    .attr("fill", function(d, i){
-      return color(i);
-    })
-    .attr("d", function (d) {
-      return arc(d);
-    });
+        var h = 300;
+        var r = h / 2 - 14;
+        var legendRectSize = 14;
+        var legendSpacing = 6;
+        var palette = ['#4a9ebb', '#c89b4f', '#897bc4', '#4a9e7d', '#c26c7c', '#5c8ab8', '#b57b52', '#7c84b5'];
+        var color = d3.scale.ordinal().range(palette);
 
-var legend = vis.selectAll('.legend')
-    .data(color.domain())
-    .enter()
-    .append('g')
-    .attr('class', 'legend')
-    .attr('id', {{=JSON.stringify(pool) }})
-    .attr('transform', function(d, i) {
-          var height = legendRectSize + legendSpacing;
-          var offset = height * color.domain().length / 2;
-          var horz = 12 * legendRectSize;
-          var vert = i * height;
-          return 'translate(' + horz + ',' + vert + ')';
-    });
+        var vis = d3.select('#blocksPie{{=pool}}')
+            .data([data])
+            .attr('viewBox', '0 0 760 ' + h)
+            .attr('preserveAspectRatio', 'xMidYMid meet')
+            .append('svg:g')
+            .attr('transform', 'translate(' + (r + 30) + ',' + (h / 2) + ')');
 
-legend.append('rect')
-    .attr('width', legendRectSize)
-    .attr('height', legendRectSize)
-    .style('fill', color)
-    .style('stroke', color);
+        var pie = d3.layout.pie().value(function(d) { return d.value; });
+        var arc = d3.svg.arc().innerRadius(r * 0.48).outerRadius(r);
 
-legend.append('text')
-    .attr('x', legendRectSize + legendSpacing)
-    .attr('y', legendRectSize - legendSpacing)
-    .text(function(d, i) {
-        return data[i].label;
-    });
+        var arcs = vis.selectAll('g.slice{{=pool}}')
+            .data(pie)
+            .enter()
+            .append('svg:g')
+            .attr('class', 'slice{{=pool}}')
+            .on('mouseover', function(d) {
+                d3.select('#tooltip{{=pool}}')
+                    .style('left', (d3.event.clientX + 12) + 'px')
+                    .style('top', (d3.event.clientY + 12) + 'px')
+                    .classed('hidden', false);
+                d3.select('#value{{=pool}}').text(d.data.value);
+                d3.select('#finderr{{=pool}}').text(d.data.label);
+            })
+            .on('mouseout', function() {
+                d3.select('#tooltip{{=pool}}').classed('hidden', true);
+            });
+
+        arcs.append('svg:path')
+            .attr('fill', function(d, i) { return color(i); })
+            .attr('stroke', '#090e1a')
+            .attr('stroke-width', 2)
+            .attr('d', arc);
+
+        var legend = vis.selectAll('.legend')
+            .data(data)
+            .enter()
+            .append('g')
+            .attr('class', 'legend')
+            .attr('transform', function(d, i) {
+                var height = legendRectSize + legendSpacing;
+                return 'translate(' + (r + 48) + ',' + (-r + 12 + i * height) + ')';
+            });
+
+        legend.append('rect')
+            .attr('width', legendRectSize)
+            .attr('height', legendRectSize)
+            .attr('rx', 3)
+            .style('fill', function(d, i) { return color(i); });
+
+        legend.append('text')
+            .attr('x', legendRectSize + 8)
+            .attr('y', legendRectSize - 2)
+            .style('fill', '#bfc9d8')
+            .style('font-family', 'JetBrains Mono, monospace')
+            .style('font-size', '12px')
+            .text(function(d) { return d.label + ' (' + d.value + ')'; });
+    })();
 </script>
+{{?}}
+
 {{ } }}
 
 <script>
-    document.querySelector('main').appendChild(document.createElement('script')).src = '/static/stats.js';
-</script>
-
-
-<script>
-    window.statsSource = new EventSource("/api/live_stats");
+    if (!window.statsSource) {
+        window.statsSource = new EventSource('/api/live_stats');
+    }
+    $.getScript('/static/stats.js');
     $(function () {
-        statsSource.addEventListener('message', function (e) {
+        if (window._poolStatsHandler) {
+            window.statsSource.removeEventListener('message', window._poolStatsHandler);
+        }
+        window._poolStatsHandler = function (e) {
             if (document.hidden) return;
-
             var stats = JSON.parse(e.data);
             for (var pool in stats.pools) {
-                $('#statsMiners' + pool).text(stats.pools[pool].minerCount);
-                $('#statsWorkers' + pool).text(stats.pools[pool].workerCount);
-                $('#statsHashrate' + pool).text(stats.pools[pool].hashrateString);
-                $('#statsHashrateAvg' + pool).text(getReadableHashRateString(calculateAverageHashrate(pool)));
-                $('#statsLuckDays' + pool).text(getReadableLuckTime(stats.pools[pool].luckDays));
-                $('#statsValidBlocks' + pool).text(stats.pools[pool].poolStats.validBlocks);
-                $('#statsTotalPaid' + pool).text((parseFloat(stats.pools[pool].poolStats.totalPaid)).toFixed(8));
-                $('#statsNetworkBlocks' + pool).text(stats.pools[pool].poolStats.networkBlocks);
-                $('#statsNetworkDiff' + pool).text(stats.pools[pool].poolStats.networkDiff);
-                $('#statsNetworkSols' + pool).text(getReadableHashRateString(stats.pools[pool].poolStats.networkSols));
-                $('#statsNetworkConnections' + pool).text(stats.pools[pool].poolStats.networkConnections);
-                $('#statsHashPercent' + pool).text((stats.pools[pool].hashrate / stats.pools[pool].poolStats.networkSols * 100).toFixed(5));
+                var p = stats.pools[pool];
+                var netSols = parseFloat(p.poolStats.networkSols);
+                var sharePct = (p.hashrate > 0 && netSols > 0) ? (p.hashrate / netSols * 100) : 0;
+                $('#statsMiners' + pool).text(p.minerCount);
+                $('#statsWorkers' + pool).text(p.workerCount);
+                $('#statsHashrate' + pool).text(p.hashrateString);
+                if (typeof calculateAverageHashrate === 'function' && typeof getReadableHashRateString === 'function') {
+                    $('#statsHashrateAvg' + pool).text(getReadableHashRateString(calculateAverageHashrate(pool)));
+                }
+                if (typeof getReadableLuckTime === 'function') {
+                    $('#statsLuckDays' + pool).text(getReadableLuckTime(p.luckDays));
+                }
+                $('#statsValidBlocks' + pool).text(p.poolStats.validBlocks);
+                $('#statsTotalPaid' + pool).text((parseFloat(p.poolStats.totalPaid) || 0).toFixed(8));
+                $('#statsNetworkBlocks' + pool).text(p.poolStats.networkBlocks);
+                $('#statsNetworkDiff' + pool).text(p.poolStats.networkDiff);
+                if (typeof getReadableHashRateString === 'function') {
+                    $('#statsNetworkSols' + pool).text(getReadableHashRateString(p.poolStats.networkSols));
+                }
+                $('#statsNetworkConnections' + pool).text(p.poolStats.networkConnections);
+                $('#statsHashPercent' + pool).text(sharePct.toFixed(5));
             }
-        });
+        };
+        window.statsSource.addEventListener('message', window._poolStatsHandler);
     });
-
-    function getReadableNetworkHashRateString(hashrate) {
-        hashrate = (hashrate * 1000000);
-        if (hashrate < 1000000)
-            return '0 Hash/s';
-        var byteUnits = [' Hash/s', ' KHash/s', ' MHash/s', ' GHash/s', ' THash/s', ' PHash/s', ' EHash/s', ' ZHash/s', ' YHash/s'];
-        var i = Math.floor((Math.log(hashrate / 1000) / Math.log(1000)) - 1);
-        hashrate = (hashrate / 1000) / Math.pow(1000, i + 1);
-        return hashrate.toFixed(2) + byteUnits[i];
-    }
 </script>

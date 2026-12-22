@@ -1,13 +1,56 @@
-<div style="margin: 18px;">
-    API - The API is work in progress and is subject to change during development.
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Pool JSON API</h1>
+        <p class="page-subtitle">Read-only HTTP endpoints for monitoring pool, block, and worker statistics.</p>
+    </div>
+</div>
 
-<ul>
-<li><a href="/api/stats">/stats</a> global pool stats</li>
-<li><a href="/api/blocks">/blocks</a> global block stats</li>
-<li><a href="/api/pool_stats">/pool_stats</a> - historical stats</li>
-<li><a href="/api/payments">/payments</a> - payment history</li>
-<li><a href="/api/worker_stats?addr">/worker_stats?addr</a> - historical time per pool json </li>
-<li><a href="/api/live_stats">/live_stats</a> - live stats </li>
+<div class="card-grid-2">
+    <a class="cyber-card interactive" href="/api/stats" target="_blank" rel="noopener noreferrer" style="display:block;">
+        <div class="card-header" style="margin-bottom:8px; padding-bottom:8px;">
+            <span class="mono" style="font-weight:600; color:var(--accent-cyan);">/api/stats</span>
+            <span class="badge method">GET</span>
+        </div>
+        <div class="text-muted" style="font-size:0.9rem;">Global pool stats including hashrate, miners, network info, and recent blocks.</div>
+    </a>
 
-</ul>
+    <a class="cyber-card interactive" href="/api/blocks" target="_blank" rel="noopener noreferrer" style="display:block;">
+        <div class="card-header" style="margin-bottom:8px; padding-bottom:8px;">
+            <span class="mono" style="font-weight:600; color:var(--accent-cyan);">/api/blocks</span>
+            <span class="badge method">GET</span>
+        </div>
+        <div class="text-muted" style="font-size:0.9rem;">Pending and confirmed blocks discovered across all active pools.</div>
+    </a>
+
+    <a class="cyber-card interactive" href="/api/pool_stats" target="_blank" rel="noopener noreferrer" style="display:block;">
+        <div class="card-header" style="margin-bottom:8px; padding-bottom:8px;">
+            <span class="mono" style="font-weight:600; color:var(--accent-cyan);">/api/pool_stats</span>
+            <span class="badge method">GET</span>
+        </div>
+        <div class="text-muted" style="font-size:0.9rem;">Historical time-series snapshots used to render pool charts.</div>
+    </a>
+
+    <a class="cyber-card interactive" href="/api/payments" target="_blank" rel="noopener noreferrer" style="display:block;">
+        <div class="card-header" style="margin-bottom:8px; padding-bottom:8px;">
+            <span class="mono" style="font-weight:600; color:var(--accent-cyan);">/api/payments</span>
+            <span class="badge method">GET</span>
+        </div>
+        <div class="text-muted" style="font-size:0.9rem;">Recent automatic payment transactions grouped by coin.</div>
+    </a>
+
+    <a class="cyber-card interactive" href="/api/worker_stats" target="_blank" rel="noopener noreferrer" style="display:block;">
+        <div class="card-header" style="margin-bottom:8px; padding-bottom:8px;">
+            <span class="mono" style="font-weight:600; color:var(--accent-cyan);">/api/worker_stats?&lt;addr&gt;</span>
+            <span class="badge method">GET</span>
+        </div>
+        <div class="text-muted" style="font-size:0.9rem;">Per-worker balances, shares, and historical hashrate for a wallet address.</div>
+    </a>
+
+    <a class="cyber-card interactive" href="/api/live_stats" target="_blank" rel="noopener noreferrer" style="display:block;">
+        <div class="card-header" style="margin-bottom:8px; padding-bottom:8px;">
+            <span class="mono" style="font-weight:600; color:var(--accent-cyan);">/api/live_stats</span>
+            <span class="badge method">SSE</span>
+        </div>
+        <div class="text-muted" style="font-size:0.9rem;">Server-Sent Events stream pushing updated pool stats in real time.</div>
+    </a>
 </div>

@@ -1,318 +1,246 @@
-<style>
-    #holder{
-        display: flex;
-        flex-direction: row;
-    }
-
-    .glow{
-        box-shadow: inset 0 0 12px 4px #ff6c00;
-    }
-
-    .hidden{
-        display: none !important;
-    }
-
-    #menu{
-        background-color: #3d3d3d;
-        min-width: 170px;
-    }
-
-    #menu > .menuHeader{
-        color: #e3f7ff;
-        border-bottom: 1px solid #7f878b;
-        font-size: 1.2em;
-        padding: 16px 16px 4px 15px;
-    }
-
-    .menuList{
-        transition-duration: 200ms;
-    }
-
-    .menuList > a:first-child{
-        margin-top: 10px;
-    }
-
-    .menuList > a{
-        display: block;
-        color: #e3f7ff;
-        text-decoration: none;
-        padding: 7px;
-        padding-left: 25px;
-        text-transform: capitalize;
-    }
-
-    .menuList > a:hover{
-        color: #f69b3a;
-    }
-
-    #main{
-        flex: 1 1 auto;
-        display: flex;
-        flex-direction: column;
-        margin: 18px;
-    }
-    .miningOption{
-        color: white;
-        display: flex;
-        flex: 1 1 auto;
-        flex-direction: row;
-        flex-wrap: wrap;
-        min-height: 215px;
-        justify-content: center;
-        align-items: center;
-        text-decoration: none;
-    }
-
-    a.miningOption:hover{
-        color: #f69b3a;
-    }
-
-    .miningOption:first-child{
-        background-color: #0eafc7;
-    }
-    .miningOption:last-child{
-        background-color: #b064e1;
-    }
-    .miningOptionNum{
-        font-size: 6em;
-        padding-right: 20px;
-        width: 140px;
-        text-align: center;
-    }
-    .miningOptionInstructions{
-        flex: 1 1 auto;
-    }
-
-    .miningOptionInstructions > div:first-child{
-        font-size: 2.4em;
-    }
-    .miningOptionInstructions > div:last-child{
-        margin-top: 20px;
-        font-size: 1.3em;
-    }
-
-    #orHolder{
-        height: 37px;
-        text-align: center;
-    }
-    #orLine{
-        border-bottom: 1px solid #c2cacf;
-        height: 19px;
-        margin-bottom: -13px;
-    }
-    #orText{
-        background-color: #ebf4fa;
-        color: #5c5c5c;
-        display: inline-block;
-        width: 35px;
-        font-style: italic;
-    }
-
-    #coinInfoBackground{
-        transition-duration: 400ms;
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background-color: black;
-        opacity: 0.0;
-    }
-    #coinInfo{
-        display: flex;
-        flex-direction: column;
-        color: white;
-        width: 750px;
-        min-height: 400px;
-        top: 50px;
-        left: 50%;
-        margin-left: -375px;
-        position: absolute;
-        background-color: #f06350;
-    }
-    #coinInfo .coinInfoName{
-        text-transform: capitalize;
-    }
-    #coinInfo > div:first-of-type{
-        font-size: 1.8em;
-        text-align: center;
-        margin-top: 40px;
-        margin-bottom: 35px;
-    }
-    #coinInfoRows{
-        display: flex;
-        flex-direction: row;
-        justify-content: center;
-        flex: 1 1 auto;
-        margin-bottom: 70px;
-    }
-    #coinInfoRows > div{
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-    }
-    #coinInfoRows > div > div{
-        padding: 3px;
-    }
-    #coinInfoRowKeys{
-        font-weight: bold;
-        padding-right: 30px;
-    }
-    #coinInfoRowKeys .coinInfoSubtle{
-        font-weight: normal;
-    }
-    #coinInfoRowValues{
-
-    }
-    #coinInfoClose{
-        position: absolute;
-        font-size: 3em;
-        top: 0;
-        right: 0;
-        width: 60px;
-        height: 60px;
-        text-align: center;
-        color: white;
-        text-decoration: none;
-    }
-    #coinInfoClose:hover{
-        color: #50f0e3;
-    }
-</style>
-
-<div id="holder">
-
-    <div id="menu">
-
-        {{? (function(){
-                if (!it.portalConfig.switching) return false;
-                for (var p in it.portalConfig.switching){
-                    if (it.portalConfig.switching[p].enabled)
-                        return true;
-                }
-                return false;
-            })()
-        }}
-        <div class="menuHeader">Coin-Switching Ports</div>
-        {{?}}
-
-        <div class="menuList">
-        {{ for (var p in it.portalConfig.switching){
-            if (!it.portalConfig.switching[p].enabled) continue;
-            var info = {
-                algo: p,
-                ports: {},
-                host: it.portalConfig.website.stratumHost
-            };
-            info.ports[it.portalConfig.switching[p].port] = {diff: it.portalConfig.switching[p].diff};
-            info = JSON.stringify(info).replace(/"/g, '&quot;');
-        }}
-            <a href="#" class="poolOption" data-info="{{=info}}">{{=p}}</a>
-        {{ } }}
-        </div>
-
-        <div class="menuHeader">Coins</div>
-        <div class="menuList" id="coinList">
-            {{ for(var pool in it.poolsConfigs) {
-                var info = JSON.stringify({
-                    coin: it.poolsConfigs[pool].coin,
-                    algo: it.poolsConfigs[pool].coin.algorithm,
-                    ports: it.poolsConfigs[pool].ports,
-                    host: it.portalConfig.website.stratumHost
-                }).replace(/"/g, '&quot;');
-            }}
-            <a href="#" class="poolOption" data-info="{{=info}}">{{=pool}}</a>
-            {{ } }}
-        </div>
-    </div>
-
-    <div id="main">
-        <a href="#" class="miningOption" id="nompAppDownload">
-            <div class="miningOptionNum">1.</div>
-            <div class="miningOptionInstructions">
-                <div>Download NOMP App</div>
-                <div>Our preconfigured app makes mining that easy</div>
-            </div>
-        </a>
-        <div id="orHolder">
-            <div id="orLine"></div>
-            <div id="orText">or</div>
-        </div>
-        <a href="#" class="miningOption" id="coinGlowTrigger">
-            <div class="miningOptionNum">2.</div>
-            <div class="miningOptionInstructions">
-                <div>Select a coin for connection details</div>
-                <div>Configurations for each coin are available for advanced miners</div>
-            </div>
-        </a>
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Getting Started &mdash; Mining Connection Guide</h1>
+        <p class="page-subtitle">
+            Copy a Stratum URL and miner command below to start mining immediately.
+            <br>接続先サーバー・ポート・起動コマンドをコピーしてすぐにマイニングを開始できます。
+        </p>
     </div>
 </div>
 
-<a href="#" id="coinInfoBackground" class="hidden"></a>
+{{ var stratumHost = (it.portalConfig && it.portalConfig.website && it.portalConfig.website.stratumHost) ? it.portalConfig.website.stratumHost : 'pool.ukkey3.space'; }}
 
-<div id="coinInfo" class="hidden">
-    <a href="#" id="coinInfoClose">×</a>
-    <div><span class="coinInfoName"></span> Configuration:</div>
-    <div id="coinInfoRows">
-        <div id="coinInfoRowKeys">
-            <div>Username:</div>
-            <div>Password:</div>
+{{ var hasSwitching = false; if (it.portalConfig && it.portalConfig.switching) { for (var sw in it.portalConfig.switching) { if (it.portalConfig.switching[sw].enabled) hasSwitching = true; } } }}
+{{? hasSwitching }}
+<h2 class="section-heading">
+    <i class="fa fa-random"></i>
+    <span>Coin-Switching Ports</span>
+</h2>
+<div class="card-grid-2 mb-20">
+    {{ for (var p in it.portalConfig.switching) { if (!it.portalConfig.switching[p].enabled) continue; var swUrl = 'stratum+tcp://' + stratumHost + ':' + it.portalConfig.switching[p].port; }}
+    <div class="cyber-card">
+        <div class="card-header">
+            <div class="card-title">{{=p}} Auto-Switch</div>
+            <span class="badge algo">{{=p}}</span>
         </div>
-        <div id="coinInfoRowValues">
-            <div id="coinInfoUsername"></div>
-            <div>anything</div>
+        <div class="stat-grid">
+            <div class="stat-tile">
+                <div class="stat-label"><i class="fa fa-plug"></i>Port</div>
+                <div class="stat-value cyan">{{=it.portalConfig.switching[p].port}}</div>
+            </div>
+            <div class="stat-tile">
+                <div class="stat-label"><i class="fa fa-shield"></i>Start Diff</div>
+                <div class="stat-value">{{=it.portalConfig.switching[p].diff}}</div>
+            </div>
+        </div>
+        <div class="cmd-box">
+            <code>{{=swUrl}}</code>
+            <button type="button" class="copy-btn" data-copy="{{=swUrl}}"><i class="fa fa-copy"></i> Copy</button>
+        </div>
+    </div>
+    {{ } }}
+</div>
+{{?}}
+
+<h2 class="section-heading">
+    <i class="fa fa-server"></i>
+    <span>Pool Connection Details</span>
+</h2>
+
+{{ var poolKeys = Object.keys(it.poolsConfigs || {}); }}
+{{? poolKeys.length > 0 }}
+<div class="coin-tabs" role="tablist" aria-label="Coin Connection Tabs">
+    {{ for (var ti = 0; ti < poolKeys.length; ti++) {
+        var tk = poolKeys[ti];
+        var tCfg = it.poolsConfigs[tk];
+        var tCoin = tCfg.coin || {};
+        var tSym = (tCoin.symbol || '').toUpperCase();
+        var tAlgo = tCoin.algorithm || '';
+        var tPorts = Object.keys(tCfg.ports || {});
+    }}
+    <button type="button" class="coin-tab-btn {{? ti === 0 }}active{{?}}" role="tab" aria-selected="{{? ti === 0 }}true{{??}}false{{?}}" data-tab-index="{{=ti}}">
+        <i class="fa fa-dot-circle-o" style="color:var(--accent-cyan);"></i>
+        <span>{{=tCoin.name || tk}}</span>
+        {{? tSym }}<span class="badge gold">{{=tSym}}</span>{{?}}
+        {{? tAlgo }}<span class="badge algo">{{=tAlgo}}</span>{{?}}
+        {{? tPorts.length > 0 }}<span class="badge port">:{{=tPorts[0]}}</span>{{?}}
+    </button>
+    {{ } }}
+</div>
+
+<div id="coinTabPanels">
+    {{ for (var pi = 0; pi < poolKeys.length; pi++) {
+        var pool = poolKeys[pi];
+        var cfg = it.poolsConfigs[pool];
+        var coin = cfg.coin || {};
+        var algo = coin.algorithm || '';
+        var symbol = (coin.symbol || '').toUpperCase();
+        var portKeys = Object.keys(cfg.ports || {});
+        var primaryPort = portKeys.length > 0 ? portKeys[0] : '';
+        var primaryDiff = primaryPort ? cfg.ports[primaryPort].diff : '-';
+        var primaryUrl = 'stratum+tcp://' + stratumHost + ':' + primaryPort;
+        var winCmd = '';
+        var linCmd = '';
+        if (algo === 'ghostrider') {
+            winCmd = 'kotax-miner.exe -o ' + primaryUrl + ' -u YOUR_KOTAX_ADDRESS.rig1 -p x';
+            linCmd = './kotax-miner -o ' + primaryUrl + ' -u YOUR_KOTAX_ADDRESS.rig1 -p x';
+        } else if (algo === 'yespower') {
+            winCmd = 'cpuminer.exe -a yespower -o ' + primaryUrl + ' -u YOUR_WALLET_ADDRESS.rig1 -p x';
+            linCmd = './cpuminer -a yespower -o ' + primaryUrl + ' -u YOUR_WALLET_ADDRESS.rig1 -p x';
+        } else {
+            winCmd = 'miner.exe -a ' + algo + ' -o ' + primaryUrl + ' -u YOUR_WALLET_ADDRESS.rig1 -p x';
+            linCmd = './miner -a ' + algo + ' -o ' + primaryUrl + ' -u YOUR_WALLET_ADDRESS.rig1 -p x';
+        }
+    }}
+    <div class="cyber-card coin-tab-panel {{? pi === 0 }}active{{?}}" role="tabpanel" data-tab-index="{{=pi}}">
+        <div class="card-header">
+            <div class="card-title">
+                <i class="fa fa-dot-circle-o"></i>
+                <span>{{=coin.name || pool}}</span>
+                {{? symbol }}<span class="badge gold">{{=symbol}}</span>{{?}}
+            </div>
+            <span class="badge algo">{{=algo}}</span>
+        </div>
+
+        <div class="stat-grid">
+            <div class="stat-tile">
+                <div class="stat-label"><i class="fa fa-flask"></i>Algorithm</div>
+                <div class="stat-value cyan">{{=algo}}</div>
+            </div>
+            <div class="stat-tile">
+                <div class="stat-label"><i class="fa fa-plug"></i>Stratum Port</div>
+                <div class="stat-value">{{=primaryPort || '-'}} <span class="text-muted" style="font-size:0.8rem; font-weight:400;">(diff {{=primaryDiff}})</span></div>
+            </div>
+            <div class="stat-tile">
+                <div class="stat-label"><i class="fa fa-user"></i>Username</div>
+                <div class="stat-value" style="font-size:0.9rem;">&lt;Address&gt;.rig1</div>
+            </div>
+            <div class="stat-tile">
+                <div class="stat-label"><i class="fa fa-key"></i>Password</div>
+                <div class="stat-value cyan">x</div>
+            </div>
+        </div>
+
+        {{ for (var port in cfg.ports) {
+            var pInfo = cfg.ports[port];
+            var pUrl = 'stratum+tcp://' + stratumHost + ':' + port;
+        }}
+        <div class="mt-16">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:0.84rem; color:var(--text-secondary);">
+                <span><strong style="color:var(--text-primary);">Stratum URL &mdash; Port {{=port}}</strong> &middot; Initial Diff: <span class="mono">{{=pInfo.diff}}</span></span>
+                {{? pInfo.varDiff }}
+                <span class="badge port">VarDiff {{=pInfo.varDiff.minDiff}} &ndash; {{=pInfo.varDiff.maxDiff}}</span>
+                {{?}}
+            </div>
+            <div class="cmd-box">
+                <code>{{=pUrl}}</code>
+                <button type="button" class="copy-btn" data-copy="{{=pUrl}}"><i class="fa fa-copy"></i> Copy</button>
+            </div>
+        </div>
+        {{ } }}
+
+        <div class="mt-16">
+            <div class="stat-label"><i class="fa fa-windows"></i>Windows Command Example</div>
+            <div class="cmd-box">
+                <code>{{=winCmd}}</code>
+                <button type="button" class="copy-btn" data-copy="{{=winCmd}}"><i class="fa fa-copy"></i> Copy</button>
+            </div>
+        </div>
+
+        <div class="mt-16">
+            <div class="stat-label"><i class="fa fa-linux"></i>Linux Command Example</div>
+            <div class="cmd-box">
+                <code>{{=linCmd}}</code>
+                <button type="button" class="copy-btn" data-copy="{{=linCmd}}"><i class="fa fa-copy"></i> Copy</button>
+            </div>
+        </div>
+
+        {{? algo === 'ghostrider' }}
+        <div class="tip-box">
+            <strong>KotaX 接続メモ:</strong> 0% Dev Fee の専用マイナー <span class="mono">kotax-miner</span>、または GhostRider 対応マイナーが利用できます。ユーザー名には <strong>K</strong> から始まるウォレットアドレス（任意で <span class="mono">.ワーカー名</span>）を指定してください。
+        </div>
+        {{?? algo === 'yespower' }}
+        <div class="tip-box">
+            <strong>Yespower 接続メモ:</strong> Yespower 対応の CPU マイナーで接続できます。ユーザー名にはウォレットアドレス（任意で <span class="mono">.ワーカー名</span>）を指定してください。
+        </div>
+        {{?}}
+    </div>
+    {{ } }}
+</div>
+{{??}}
+<div class="cyber-card">
+    <div class="empty-state">
+        <i class="fa fa-server"></i>
+        No active pools configured yet.
+    </div>
+</div>
+{{?}}
+
+<div class="cyber-card mt-20">
+    <div class="card-header">
+        <div class="card-title"><i class="fa fa-info-circle"></i> Quick Tips / ご利用ガイド</div>
+    </div>
+    <div class="stat-grid">
+        <div class="stat-tile">
+            <div class="stat-label"><i class="fa fa-tag"></i>Worker Naming</div>
+            <div style="font-size:0.88rem; color:var(--text-secondary); line-height:1.55;">
+                複数台で掘る場合は <span class="mono" style="color:var(--text-primary);">ADDRESS.pc1</span>、<span class="mono" style="color:var(--text-primary);">ADDRESS.pc2</span> のように分けると Workers 画面で個別に確認できます。
+            </div>
+        </div>
+        <div class="stat-tile">
+            <div class="stat-label"><i class="fa fa-sliders"></i>Auto VarDiff</div>
+            <div style="font-size:0.88rem; color:var(--text-secondary); line-height:1.55;">
+                接続後しばらくすると、マイナーの性能に合わせてプール側が難易度（Diff）を自動調整します。
+            </div>
+        </div>
+        <div class="stat-tile">
+            <div class="stat-label"><i class="fa fa-money"></i>Automatic Payout</div>
+            <div style="font-size:0.88rem; color:var(--text-secondary); line-height:1.55;">
+                採掘したブロックが承認（Mature）され、最低払出額に達すると自動でウォレットへ送金されます。
+            </div>
         </div>
     </div>
 </div>
 
 <script>
+    $(function() {
+        $(document).off('click.coinTab').on('click.coinTab', '.coin-tab-btn', function() {
+            var idx = String($(this).attr('data-tab-index'));
+            $('.coin-tab-btn').removeClass('active').attr('aria-selected', 'false');
+            $(this).addClass('active').attr('aria-selected', 'true');
+            $('.coin-tab-panel').removeClass('active');
+            $('.coin-tab-panel[data-tab-index="' + idx + '"]').addClass('active');
+        });
 
-    function showCoinConfig(info){
-
-        var htmlKeys = '<div class="coinInfoData">Algorithm:</div>';
-        var htmlValues = '<div class="coinInfoData">' + info.algo + '</div>';
-
-        for (var port in info.ports){
-            htmlKeys += '<div class="coinInfoData">URL <span class="coinInfoSubtle">(difficulty ' + info.ports[port].diff + ')</span>:</div>';
-            htmlValues += '<div class="coinInfoData">stratum+tcp://' + info.host + ':' + port + '</div>';
-        }
-
-        if (info.coin)
-            $('#coinInfoUsername').text('your ' + info.coin.name + ' wallet address');
-        else
-            $('#coinInfoUsername').text('your public key');
-        $('.coinInfoData').remove();
-        $('#coinInfoRowKeys').append(htmlKeys);
-        $('#coinInfoRowValues').append(htmlValues);
-    }
-
-    $('#coinGlowTrigger').click(function(event){
-        event.preventDefault();
-        $('.menuList').addClass('glow');
-        setTimeout(function(){
-            $('.menuList').removeClass('glow');
-        }, 200);
-        return false;
-    });
-
-    $('.poolOption').click(function(event){
-        event.preventDefault();
-        showCoinConfig($(this).data('info'));
-        $('#coinInfoBackground,#coinInfo').removeClass('hidden');
-        $('#coinInfoBackground').css('opacity', 0.7);
-        return false;
-    });
-
-    $('#coinInfoBackground,#coinInfoClose').click(function(event){
-        event.preventDefault();
-        $('#coinInfoBackground,#coinInfo').addClass('hidden');
-        $('#coinInfoBackground').css('opacity', 0.0);
-        return false;
-    });
-
-    $('#nompAppDownload').click(function(event){
-        event.preventDefault();
-        alert('NOMP App development still in progress...');
-        return false;
+        $(document).off('click.copyBtn').on('click.copyBtn', '.copy-btn', function() {
+            var btn = $(this);
+            var text = String(btn.attr('data-copy') || '');
+            var done = function() {
+                var orig = btn.html();
+                btn.addClass('copied').html('<i class="fa fa-check"></i> Copied!');
+                setTimeout(function() {
+                    btn.removeClass('copied').html(orig);
+                }, 1400);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(done).catch(function() {
+                    var ta = document.createElement('textarea');
+                    ta.value = text;
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(ta);
+                    done();
+                });
+            } else {
+                var ta = document.createElement('textarea');
+                ta.value = text;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                done();
+            }
+        });
     });
 </script>
