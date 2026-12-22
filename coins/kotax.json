@@ -1,0 +1,13 @@
+{
+    "name": "KotaX",
+    "symbol": "KTXC",
+    "algorithm": "ghostrider",
+    "peerMagic": "cbd4d8c3",
+    "peerMagicTestnet": "cee2caff",
+    "txfee": 0.0001,
+    "blockTime": 180,
+    "explorer": {
+        "txURL": "",
+        "blockURL": ""
+    }
+}

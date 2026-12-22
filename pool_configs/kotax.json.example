@@ -1,0 +1,47 @@
+{
+    "enabled": true,
+    "coin": "kotax.json",
+    "address": "K...REPLACE_WITH_POOL_WALLET_ADDRESS...",
+    "BTCover17": true,
+    "rewardRecipients": {
+        "K...REPLACE_WITH_FEE_ADDRESS...": 1.0
+    },
+    "paymentProcessing": {
+        "enabled": true,
+        "paymentInterval": 60,
+        "minimumPayment": 1,
+        "minConf": 101,
+        "daemon": {
+            "host": "127.0.0.1",
+            "port": 34568,
+            "user": "REPLACE_WITH_RPC_USER",
+            "password": "REPLACE_WITH_RPC_PASSWORD"
+        }
+    },
+    "ports": {
+        "4001": {
+            "diff": 0.05,
+            "varDiff": {
+                "minDiff": 0.01,
+                "maxDiff": 100,
+                "targetTime": 15,
+                "retargetTime": 90,
+                "variancePercent": 30
+            }
+        }
+    },
+    "daemons": [
+        {
+            "host": "127.0.0.1",
+            "port": 34568,
+            "user": "REPLACE_WITH_RPC_USER",
+            "password": "REPLACE_WITH_RPC_PASSWORD"
+        }
+    ],
+    "p2p": {
+        "enabled": false,
+        "host": "127.0.0.1",
+        "port": 34567,
+        "disableTransactions": true
+    }
+}

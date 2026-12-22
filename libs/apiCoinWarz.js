@@ -1,4 +1,4 @@
-var request = require('request');
+var request = require('./httpRequest.js');
 var nonce   = require('nonce');
 
 module.exports = function() {
@@ -12,7 +12,7 @@ module.exports = function() {
         USER_AGENT      = 'nomp/node-open-mining-portal'
 
     // Constructor
-    function Cryptsy(key, secret){
+    function CoinWarz(key, secret){
         // Generate headers signed by this user's key and secret.
         // The secret is encapsulated and never exposed
         this._getPrivateHeaders = function(parameters){
@@ -37,7 +37,7 @@ module.exports = function() {
     }
 
     // If a site uses non-trusted SSL certificates, set this value to false
-    Cryptsy.STRICT_SSL = true;
+    CoinWarz.STRICT_SSL = true;
 
     // Helper methods
     function joinCurrencies(currencyA, currencyB){
@@ -110,6 +110,7 @@ module.exports = function() {
 
 
         ////
-        
+    };
+
     return CoinWarz;
 }();
