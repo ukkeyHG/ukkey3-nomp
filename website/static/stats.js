@@ -22,6 +22,12 @@ Usage:
 function buildChartData(){
     var pools = {};
 
+    statData = (statData || []).slice().sort(function(a, b){
+        return a.time - b.time;
+    }).filter(function(item, idx, arr){
+        return idx === 0 || item.time !== arr[idx - 1].time;
+    });
+
     poolKeys = [];
     for (var i = 0; i < statData.length; i++){
         for (var pool in statData[i].pools){
@@ -43,6 +49,7 @@ function buildChartData(){
             }
             else{
                 a.hashrate.push([time, 0]);
+                a.pending.push([time, 0]);
             }
         }
     }
@@ -122,7 +129,7 @@ function timeOfDayFormat(timestamp){
 function displayCharts(){
     nv.addGraph(function() {
         poolHashrateChart = nv.models.lineChart()
-            .margin({left: 80, right: 30})
+            .margin({left: 115, right: 30})
             .color(['#4a9ebb', '#c89b4f', '#897bc4', '#4a9e7d', '#c26c7c'])
             .x(function(d){ return d[0] })
             .y(function(d){ return d[1] })
@@ -141,7 +148,7 @@ function displayCharts(){
 
     nv.addGraph(function() {
         poolPendingChart = nv.models.lineChart()
-            .margin({left: 80, right: 30})
+            .margin({left: 115, right: 30})
             .color(['#c89b4f', '#4a9ebb', '#897bc4', '#4a9e7d', '#c26c7c'])
             .x(function(d){ return d[0] })
             .y(function(d){ return d[1] })
@@ -159,8 +166,8 @@ function displayCharts(){
 }
 
 function triggerChartUpdates(){
-    poolHashrateChart.update();
-    poolPendingChart.update();
+    if (poolHashrateChart) poolHashrateChart.update();
+    if (poolPendingChart) poolPendingChart.update();
 }
 
 nv.utils.windowResize(triggerChartUpdates);
@@ -176,7 +183,15 @@ rebuildAllChart();
 
 var poolChartHidden = false;
 
-statsSource.addEventListener('message', function(e){
+if (window._statsChartSseHandler) {
+    statsSource.removeEventListener('message', window._statsChartSseHandler);
+}
+
+window._statsChartSseHandler = function(e){
+    if (!document.getElementById('poolHashrate')) {
+        return;
+    }
+
     if (document.hidden) {
         poolChartHidden = true;
         return;
@@ -188,7 +203,14 @@ statsSource.addEventListener('message', function(e){
         return;
     }
 
+    if (!statData || !poolHashrateData || !poolPendingData) {
+        return;
+    }
+
     var stats = JSON.parse(e.data);
+    if (statData.length > 0 && stats.time <= statData[statData.length - 1].time) {
+        return;
+    }
     statData.push(stats);
     if (statData.length > 482) statData.shift();
 
@@ -210,7 +232,9 @@ statsSource.addEventListener('message', function(e){
             var pool =  poolKeys[f];
             for (var i = 0; i < poolHashrateData.length; i++) {
                 if (poolHashrateData[i].key === pool) {
-                    poolHashrateData[i].values.shift();
+                    if (poolHashrateData[i].values.length >= 482) {
+                        poolHashrateData[i].values.shift();
+                    }
                     poolHashrateData[i].values.push([time, pool in stats.pools ? stats.pools[pool].hashrate : 0]);
                                         $('#statsHashrateAvg' + pool).text(getReadableHashRateString(calculateAverageHashrate(pool)));
                     break;
@@ -218,7 +242,9 @@ statsSource.addEventListener('message', function(e){
             }
             for (var i = 0; i < poolPendingData.length; i++) {
                 if (poolPendingData[i].key === pool) {
-                    poolPendingData[i].values.shift();
+                    if (poolPendingData[i].values.length >= 482) {
+                        poolPendingData[i].values.shift();
+                    }
                     poolPendingData[i].values.push([time, pool in stats.pools ? stats.pools[pool].blocks.pending : 0]);
                     break;
                 }
@@ -226,4 +252,6 @@ statsSource.addEventListener('message', function(e){
         }
         triggerChartUpdates();
     }
-});
+};
+
+statsSource.addEventListener('message', window._statsChartSseHandler);

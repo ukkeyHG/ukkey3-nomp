@@ -159,7 +159,11 @@ function SetupForPool(logger, poolOptions, setupFinished){
                 return callback(true);
             }
             try {
-                var d = result.data.split('result":')[1].split(',')[0].split('.')[1];
+                var match = typeof result.data === 'string' && result.data.match(/"result"\s*:\s*-?\d+(?:\.(\d+))?/);
+                if (!match) {
+                    throw new Error('Unexpected getbalance payload');
+                }
+                var d = match[1] || '00000000';
                 magnitude = parseInt('10' + new Array(d.length).join('0'));
                 minPaymentSatoshis = parseInt(processingConfig.minimumPayment * magnitude);
                 coinPrecision = magnitude.toString().length - 1;
@@ -722,8 +726,15 @@ function SetupForPool(logger, poolOptions, setupFinished){
                 var batchRPCcommand = rounds.map(function(r){
                     return ['gettransaction', [r.txHash]];
                 });
-                // get account address (not implemented at this time)
-                batchRPCcommand.push(['getaccount', [poolOptions.address]]);
+                var hasGetAccount = !poolOptions.BTCover17;
+                if (hasGetAccount) {
+                    // get account address (not implemented at this time)
+                    batchRPCcommand.push(['getaccount', [poolOptions.address]]);
+                }
+                if (batchRPCcommand.length === 0) {
+                    callback(null, workers, rounds, "");
+                    return;
+                }
 
                 startRPCTimer();
                 daemon.batchCmd(batchRPCcommand, function(error, txDetails){
@@ -738,7 +749,7 @@ function SetupForPool(logger, poolOptions, setupFinished){
 
                     // check for transaction errors and generated coins
                     txDetails.forEach(function(tx, i){
-                        if (i === txDetails.length - 1){
+                        if (hasGetAccount && i === txDetails.length - 1){
                             if (tx.result && tx.result.toString().length > 0) {
                                 addressAccount = tx.result.toString();
                             }
@@ -753,13 +764,13 @@ function SetupForPool(logger, poolOptions, setupFinished){
                             round.category = 'kicked';
                             return;
                         }
+                        else if (tx.error || !tx.result){
+                            logger.error(logSystem, logComponent, 'Odd error with gettransaction ' + round.txHash + ' ' + JSON.stringify(tx));
+                            return;
+                        }
                         else if (!tx.result.details || (tx.result.details && tx.result.details.length === 0)){
                             logger.warning(logSystem, logComponent, 'Daemon reports no details for transaction: ' + round.txHash);
                             round.category = 'kicked';
-                            return;
-                        }
-                        else if (tx.error || !tx.result){
-                            logger.error(logSystem, logComponent, 'Odd error with gettransaction ' + round.txHash + ' ' + JSON.stringify(tx));
                             return;
                         }
                         // update confirmations for round
@@ -883,7 +894,7 @@ function SetupForPool(logger, poolOptions, setupFinished){
                             if (error) {
                                 logger.error(logSystem, logComponent, 'Error checking pool balance before processing payments.');
                                 return callback(true);
-                            } else if (tBalance < totalOwed) {
+                            } else if (totalOwed > 0 && tBalance <= totalOwed) {
                                 logger.error(logSystem, logComponent,  'Insufficient funds ('+satoshisToCoins(tBalance) + ') to process payments (' + satoshisToCoins(totalOwed)+'); possibly waiting for txs.');
                                 performPayment = false;
                             } else if (tBalance > totalOwed) {
@@ -1172,8 +1183,10 @@ function SetupForPool(logger, poolOptions, setupFinished){
                     daemon.cmd('sendmany', ["", addressAmounts], function (result) {
                         // check for failed payments, there are many reasons
                         if (result.error && result.error.code === -6) {
-                            // check if it is because we don't have enough funds
-                            if (result.error.message && result.error.message.includes("insufficient funds")) {
+                            var errMsg = String((result.error && result.error.message) || '');
+                            // RPC_WALLET_INSUFFICIENT_FUNDS (-6): Dash Core v24 may return messages such as
+                            // "Insufficient funds.", "Total value of UTXO pool too low...", or "Assigned more value to outputs than available funds."
+                            if (!/dust/i.test(errMsg)) {
                                 // only try up to XX times (Max, 0.5%)
                                 if (tries < 5) {
                                     // we thought we had enough funds to send payments, but apparently not...

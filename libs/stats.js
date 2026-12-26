@@ -127,7 +127,10 @@ module.exports = function(logger, portalConfig, poolConfigs){
             }
             _this.statHistory = _this.statHistory.sort(function(a, b){
                 return a.time - b.time;
+            }).filter(function(item, idx, arr){
+                return idx === 0 || item.time !== arr[idx - 1].time;
             });
+            _this.statPoolHistory = [];
             _this.statHistory.forEach(function(stats){
                 addStatPoolHistory(stats);
             });

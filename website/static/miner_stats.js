@@ -69,6 +69,7 @@ function buildChartData(){
 		for (var wh in statData.history[w]) {
 			a.hashrate.push([statData.history[w][wh].time * 1000, statData.history[w][wh].hashrate]);
 		}
+		a.hashrate.sort(function(x, y){ return x[0] - y[0]; });
 		if (a.hashrate.length > workerHistoryMax) {
 			workerHistoryMax = a.hashrate.length;
 		}
@@ -139,13 +140,13 @@ function calculateAverageHashrate(worker) {
 }
 
 function triggerChartUpdates(){
-    workerHashrateChart.update();
+    if (workerHashrateChart) workerHashrateChart.update();
 }
 
 function displayCharts() {
     nv.addGraph(function() {
         workerHashrateChart = nv.models.lineChart()
-            .margin({left: 80, right: 30})
+            .margin({left: 115, right: 30})
             .color(['#4a9ebb', '#c89b4f', '#897bc4', '#4a9e7d', '#c26c7c'])
             .x(function(d){ return d[0] })
             .y(function(d){ return d[1] })
@@ -234,7 +235,11 @@ $.getJSON('/api/worker_stats?'+_miner, function(data){
 });
 
 // live stat updates
-statsSource.addEventListener('message', function(e){
+if (window._minerStatsSseHandler) {
+	statsSource.removeEventListener('message', window._minerStatsSseHandler);
+}
+window._minerStatsSseHandler = function(e){
+	if (!document.getElementById('workerHashrate')) return;
 	if (document.hidden) return;
 	
 	// TODO, create miner_live_stats...
@@ -261,4 +266,5 @@ statsSource.addEventListener('message', function(e){
 			updateWorkerStats();
 		}
 	});
-});
+};
+statsSource.addEventListener('message', window._minerStatsSseHandler);

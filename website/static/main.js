@@ -8,6 +8,7 @@ $(function(){
         }
         $.get('/get_page', { id: page }, function(data){
             $('main').html(data);
+            if (pushState) window.scrollTo(0, 0);
         }, 'html');
     };
 
