@@ -8,8 +8,9 @@
     },
     "paymentProcessing": {
         "enabled": true,
-        "paymentInterval": 60,
+        "paymentInterval": 300,
         "minimumPayment": 1,
+        "maxBlocksPerPayment": 5,
         "minConf": 101,
         "daemon": {
             "host": "127.0.0.1",
