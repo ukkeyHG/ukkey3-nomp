@@ -41,14 +41,35 @@
     return luck.toFixed(2) + timeUnits[0];
 } }}
 
-{{ for (var pool in it.stats.pools) {
+{{ var poolKeys = Object.keys(it.stats.pools || {}); }}
+{{? poolKeys.length > 0 }}
+<div class="coin-tabs mt-20" id="statsCoinTabs" role="tablist" aria-label="Pool Stats Coin Tabs">
+    {{ for (var ti = 0; ti < poolKeys.length; ti++) {
+        var tk = poolKeys[ti];
+        var tObj = it.stats.pools[tk];
+        var tSym = (tObj.symbol || '').toUpperCase();
+        var tAlgo = tObj.algorithm || '';
+    }}
+    <button type="button" class="coin-tab-btn {{? ti === 0 }}active{{?}}" role="tab" aria-selected="{{? ti === 0 }}true{{??}}false{{?}}" data-stats-tab="{{=ti}}">
+        <i class="fa fa-dot-circle-o" style="color:var(--accent-cyan);"></i>
+        <span>{{=capitalizeFirstLetter(tObj.name || tk)}}</span>
+        {{? tSym }}<span class="badge gold">{{=tSym}}</span>{{?}}
+        {{? tAlgo }}<span class="badge algo">{{=tAlgo}}</span>{{?}}
+    </button>
+    {{ } }}
+</div>
+
+<div id="statsCoinTabPanels">
+{{ for (var pi = 0; pi < poolKeys.length; pi++) {
+    var pool = poolKeys[pi];
     var pObj = it.stats.pools[pool];
     var netSols = parseFloat(pObj.poolStats.networkSols);
     var sharePercent = (pObj.hashrate > 0 && netSols > 0) ? (pObj.hashrate / netSols * 100) : 0;
     var blockscomb = [];
 }}
+<div class="coin-tab-panel {{? pi === 0 }}active{{?}}" role="tabpanel" data-stats-tab="{{=pi}}">
 
-<div class="card-grid-2 mt-20">
+<div class="card-grid-2 mt-16">
     <div class="cyber-card">
         <div class="card-header">
             <div class="card-title"><i class="fa fa-tachometer"></i>{{=capitalizeFirstLetter(pObj.name)}} Pool Stats</div>
@@ -287,7 +308,10 @@
 </script>
 {{?}}
 
+</div>
 {{ } }}
+</div>
+{{?}}
 
 <script>
     if (!window.statsSource) {
@@ -295,6 +319,14 @@
     }
     $.getScript('/static/stats.js');
     $(function () {
+        $(document).off('click.statsCoinTab').on('click.statsCoinTab', '#statsCoinTabs .coin-tab-btn', function () {
+            var idx = String($(this).attr('data-stats-tab'));
+            $('#statsCoinTabs .coin-tab-btn').removeClass('active').attr('aria-selected', 'false');
+            $(this).addClass('active').attr('aria-selected', 'true');
+            $('#statsCoinTabPanels .coin-tab-panel').removeClass('active');
+            $('#statsCoinTabPanels .coin-tab-panel[data-stats-tab="' + idx + '"]').addClass('active');
+        });
+
         if (window._poolStatsHandler) {
             window.statsSource.removeEventListener('message', window._poolStatsHandler);
         }
