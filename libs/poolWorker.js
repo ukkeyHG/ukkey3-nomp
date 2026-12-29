@@ -191,7 +191,10 @@ module.exports = function(logger){
                 //} else if(data.shareDiff > 1000000) {
                 //    logger.debug(logSystem, logComponent, logSubCat, 'Share was found with diff higher than 1.000.000!');
                 }
-                logger.debug(logSystem, logComponent, logSubCat, 'Share accepted at diff ' + data.difficulty + '/' + data.shareDiff + ' by ' + data.worker + ' [' + data.ip + ']' );
+                var cleanIp = String(data.ip || '').replace(/^::ffff:/, '').padEnd(15);
+                var fmtDiff = Number(data.difficulty).toFixed(3).padStart(6);
+                var fmtShareDiff = Number(data.shareDiff).toFixed(3).padStart(6);
+                logger.debug(logSystem, logComponent, logSubCat, 'Share OK | ' + cleanIp + ' | ' + fmtDiff + '/' + fmtShareDiff + ' | ' + data.worker);
             } else if (!isValidShare) {
                 logger.debug(logSystem, logComponent, logSubCat, 'Share rejected: ' + shareData);
             }
@@ -203,7 +206,7 @@ module.exports = function(logger){
             process.send({type: 'shareTrack', thread:(parseInt(forkId)+1), coin:poolOptions.coin.name, isValidShare:isValidShare, isValidBlock:isValidBlock, data:data});
 
         }).on('difficultyUpdate', function(workerName, diff){
-            logger.debug(logSystem, logComponent, logSubCat, 'Difficulty update to diff ' + diff + ' workerName=' + JSON.stringify(workerName));
+            logger.debug(logSystem, logComponent, logSubCat, 'Diff -> ' + Number(diff).toFixed(3) + ' | ' + workerName);
             handlers.diff(workerName, diff);
         }).on('log', function(severity, text) {
             logger[severity](logSystem, logComponent, logSubCat, text);
