@@ -45,13 +45,15 @@ var PoolLogger = function (configuration) {
             subcat = realSubCat;
         }
 
-        var entryDesc = dateFormat(new Date(), 'yyyy-mm-dd HH:MM:ss') + ' [' + system + ']\t';
+        var sysTag = ('[' + system + ']').padEnd(11);
+        var compTag = ('[' + component + ']').padEnd(11) + ' ';
+        var entryDesc = dateFormat(new Date(), 'yyyy-mm-dd HH:MM:ss') + ' ' + sysTag;
         if (logColors) {
             entryDesc = severityToColor(severity, entryDesc);
 
             var logString =
                     entryDesc +
-                    ('[' + component + '] ').italic;
+                    compTag.italic;
 
             if (subcat)
                 logString += ('(' + subcat + ') ').bold.grey;
@@ -61,7 +63,7 @@ var PoolLogger = function (configuration) {
         else {
             var logString =
                     entryDesc +
-                    '[' + component + '] ';
+                    compTag;
 
             if (subcat)
                 logString += '(' + subcat + ') ';
