@@ -22,6 +22,56 @@ module.exports = function(logger){
     if (portalConfig.redis.password) {
         redisClient.auth(portalConfig.redis.password);
     }
+    redisClient.on('error', function(err){
+        logger.error('Pool', 'Redis', 'Thread ' + (parseInt(forkId) + 1), 'Redis client error: ' + err);
+    });
+
+    // Dedicated subscriber for real-time miner broadcasts (PUBLISH <coin>:notify "...")
+    var redisSub = redis.createClient(portalConfig.redis.port, portalConfig.redis.host);
+    if (portalConfig.redis.password) {
+        redisSub.auth(portalConfig.redis.password);
+    }
+    redisSub.on('error', function(err){
+        logger.error('Pool', 'RedisSub', 'Thread ' + (parseInt(forkId) + 1), 'Redis subscriber error: ' + err);
+    });
+    redisSub.on('message', function(channel, message){
+        if (!message) return;
+        var suffix = ':notify';
+        if (channel.slice(-suffix.length) !== suffix) return;
+        var targetCoin = channel.slice(0, -suffix.length);
+        var poolTarget = Object.keys(pools).filter(function(p){
+            return p.toLowerCase() === targetCoin.toLowerCase();
+        })[0];
+        if (!poolTarget || !pools[poolTarget] || !pools[poolTarget].stratumServer) return;
+        var sent = 0;
+        if (typeof pools[poolTarget].stratumServer.broadcastMessage === 'function') {
+            sent = pools[poolTarget].stratumServer.broadcastMessage(message);
+        }
+        logger.debug('Pool', poolTarget, 'Thread ' + (parseInt(forkId) + 1), 'Broadcast (' + sent + ' miners) | ' + message);
+    });
+
+    // Periodically snapshot connected authorized miners to Redis (<coin>:miners) for CLI inspection
+    setInterval(function(){
+        var field = 'thread-' + (parseInt(forkId) + 1);
+        Object.keys(pools).forEach(function(coinName){
+            var p = pools[coinName];
+            if (!p || !p.stratumServer || typeof p.stratumServer.getStratumClients !== 'function') return;
+            var clients = p.stratumServer.getStratumClients();
+            var list = [];
+            for (var id in clients) {
+                var c = clients[id];
+                if (!c || !c.authorized) continue;
+                list.push({
+                    worker: c.workerName || '',
+                    ip: String(c.remoteAddress || '').replace(/^::ffff:/, ''),
+                    diff: c.difficulty || 0
+                });
+            }
+            var key = coinName.toLowerCase() + ':miners';
+            redisClient.hset(key, field, JSON.stringify(list), function(){});
+            redisClient.expire(key, 45, function(){});
+        });
+    }, 15000);
     //Handle messages from master process sent via IPC
     process.on('message', function(message) {
         switch(message.type){
@@ -158,10 +208,22 @@ module.exports = function(logger){
                 var authString = authorized ? 'Authorized' : 'Unauthorized ';
 
                 logger.debug(logSystem, logComponent, logSubCat, authString + ' ' + workerName + ':' + password + ' [' + ip + ']');
-                callback({
-                    error: null,
-                    authorized: authorized,
-                    disconnect: false
+                if (!authorized) {
+                    callback({
+                        error: null,
+                        authorized: false,
+                        disconnect: false
+                    });
+                    return;
+                }
+                var motdKey = poolOptions.coin.name.toLowerCase() + ':motd';
+                redisClient.get(motdKey, function(err, motd){
+                    callback({
+                        error: null,
+                        authorized: true,
+                        disconnect: false,
+                        message: (!err && motd) ? motd : null
+                    });
                 });
             });
         };
@@ -229,6 +291,7 @@ module.exports = function(logger){
 
         pool.start();
         pools[poolOptions.coin.name] = pool;
+        redisSub.subscribe(poolOptions.coin.name.toLowerCase() + ':notify');
     });
 
 
