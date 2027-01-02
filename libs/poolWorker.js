@@ -267,7 +267,8 @@ module.exports = function(logger){
             // send to master for pplnt time tracking
             process.send({type: 'shareTrack', thread:(parseInt(forkId)+1), coin:poolOptions.coin.name, isValidShare:isValidShare, isValidBlock:isValidBlock, data:data});
 
-        }).on('difficultyUpdate', function(workerName, diff, prevDiff){
+        }).on('difficultyUpdate', function(workerName, diff, prevDiff, ip){
+            var cleanIp = String(ip || '').replace(/^::ffff:/, '').padEnd(15);
             var newDiffNum = Number(diff);
             var fmtNew = newDiffNum.toFixed(3).padStart(6);
             var diffBody;
@@ -275,11 +276,11 @@ module.exports = function(logger){
                 var prevDiffNum = Number(prevDiff);
                 var fmtPrev = prevDiffNum.toFixed(3).padStart(6);
                 var arrow = newDiffNum > prevDiffNum ? '↑' : (newDiffNum < prevDiffNum ? '↓' : '→');
-                diffBody = fmtPrev + ' ' + arrow + ' ' + fmtNew;
+                diffBody = fmtPrev + arrow + fmtNew;
             } else {
-                diffBody = '       → ' + fmtNew;
+                diffBody = '      →' + fmtNew;
             }
-            logger.debug(logSystem, logComponent, logSubCat, 'Diff     | ' + diffBody.padEnd(15) + ' | ' + workerName);
+            logger.debug(logSystem, logComponent, logSubCat, 'Diff     | ' + cleanIp + ' | ' + diffBody + ' | ' + workerName);
             handlers.diff(workerName, diff);
         }).on('log', function(severity, text) {
             logger[severity](logSystem, logComponent, logSubCat, text);
