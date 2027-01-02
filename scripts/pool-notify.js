@@ -131,8 +131,15 @@ function getMiners(client, coin) {
     });
 }
 
-function sanitizeMessage(input) {
-    return String(input || '').replace(/[\r\n]+/g, ' ').trim();
+async function askMessage(rl) {
+    console.log('Message (max 10 lines; press Enter on an empty line to finish):');
+    var lines = [];
+    while (lines.length < 10) {
+        var line = await ask(rl, lines.length === 0 ? '> ' : '| ');
+        if (!line) break;
+        lines.push(line.replace(/[\r\n]+/g, ' ').trim());
+    }
+    return lines.join('\n');
 }
 
 async function selectTargets(rl, coins) {
@@ -154,7 +161,15 @@ async function printMotds(client, coins) {
     for (var i = 0; i < coins.length; i++) {
         var c = coins[i];
         var motd = await getMotd(client, c);
-        console.log('  ' + c.padEnd(10) + ': ' + (motd || '(none)'));
+        if (!motd) {
+            console.log('  ' + c.padEnd(10) + ': (none)');
+        } else {
+            var lines = String(motd).split(/\r?\n/);
+            console.log('  ' + c.padEnd(10) + ': ' + lines[0]);
+            for (var j = 1; j < lines.length; j++) {
+                console.log('  ' + ''.padEnd(10) + '  ' + lines[j]);
+            }
+        }
     }
 }
 
@@ -214,8 +229,7 @@ async function main() {
         if (choice === '1' || choice === '2') {
             var targets = await selectTargets(rl, coins);
             if (!targets) continue;
-            var rawMsg = await ask(rl, 'Message: ');
-            var msg = sanitizeMessage(rawMsg);
+            var msg = await askMessage(rl);
             if (!msg) {
                 console.log('Empty message — cancelled.');
                 continue;
@@ -223,7 +237,10 @@ async function main() {
             console.log('\n--- Confirm ---');
             console.log('Action : ' + (choice === '1' ? 'PUBLISH (realtime broadcast)' : 'SET MOTD (on connect)'));
             console.log('Target : ' + targets.join(', '));
-            console.log('Message: ' + msg);
+            console.log('Message:');
+            msg.split('\n').forEach(function(l) {
+                console.log('  ' + l);
+            });
             var ok = await ask(rl, 'Proceed? [y/N]: ');
             if (ok.toLowerCase() !== 'y') {
                 console.log('Cancelled.');
