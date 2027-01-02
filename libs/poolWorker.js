@@ -256,7 +256,7 @@ module.exports = function(logger){
                 var cleanIp = String(data.ip || '').replace(/^::ffff:/, '').padEnd(15);
                 var fmtDiff = Number(data.difficulty).toFixed(3).padStart(6);
                 var fmtShareDiff = Number(data.shareDiff).toFixed(3).padStart(6);
-                logger.debug(logSystem, logComponent, logSubCat, 'Share OK | ' + cleanIp + ' | ' + fmtDiff + ' / ' + fmtShareDiff + ' | ' + data.worker);
+                logger.debug(logSystem, logComponent, logSubCat, 'Share OK | ' + cleanIp + ' | ' + fmtDiff + ' /' + fmtShareDiff + ' | ' + data.worker);
             } else if (!isValidShare) {
                 logger.debug(logSystem, logComponent, logSubCat, 'Share rejected: ' + shareData);
             }
@@ -275,10 +275,10 @@ module.exports = function(logger){
             if (prevDiff != null && isFinite(prevDiff)) {
                 var prevDiffNum = Number(prevDiff);
                 var fmtPrev = prevDiffNum.toFixed(3).padStart(6);
-                var arrow = newDiffNum > prevDiffNum ? '^' : (newDiffNum < prevDiffNum ? 'v' : '=');
-                diffBody = fmtPrev + ' ' + arrow + ' ' + fmtNew;
+                var arrow = newDiffNum > prevDiffNum ? '↑' : (newDiffNum < prevDiffNum ? '↓' : '→');
+                diffBody = fmtPrev + arrow + fmtNew;
             } else {
-                diffBody = '       = ' + fmtNew;
+                diffBody = '      →' + fmtNew;
             }
             logger.debug(logSystem, logComponent, logSubCat, 'Diff     | ' + cleanIp + ' | ' + diffBody + ' | ' + workerName);
             handlers.diff(workerName, diff);
